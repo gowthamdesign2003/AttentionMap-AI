@@ -1,0 +1,10 @@
+{
+  "ueyes_3s": {
+    "train": 95,
+    "test": 24,
+    "mean_cc": 0.44624448258097765,
+    "mean_map_cc": 0.3630682238907214,
+    "similarity": 0.4467985928058624
+  },
+  "industry_accuracy_8_authored_examples": 1.0
+}
