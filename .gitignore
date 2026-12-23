@@ -1,0 +1,12 @@
+.bootstrap/
+.venv/
+.next/
+node_modules/
+.env*
+data/
+models/encoder/
+__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+*.log
+.DS_Store
