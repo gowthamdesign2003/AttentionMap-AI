@@ -10,3 +10,4 @@ __pycache__/
 *.tsbuildinfo
 *.log
 .DS_Store
+.ruff_cache/

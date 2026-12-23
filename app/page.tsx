@@ -37,7 +37,7 @@ const screens = [
   ["Mobile", "390 × 844"],
 ];
 const examples = ["Increase sign-ups", "Drive purchases", "Book more demos"];
-type Entry = { token: string; title: string; date: string };
+type Entry = { token: string; title: string; date: string; created?: number };
 export default function Home() {
   const [mode, change] = useState(0),
     [menu, toggle] = useState(false),
@@ -49,7 +49,14 @@ export default function Home() {
     [history, save] = useState<Entry[]>([]);
   useEffect(() => {
     try {
-      save(JSON.parse(localStorage.getItem("reports") || "[]"));
+      const entries: Entry[] = JSON.parse(
+        localStorage.getItem("reports") || "[]",
+      );
+      const active = entries.filter(
+        (e) => e.created && Date.now() - e.created < 30 * 86400000,
+      );
+      save(active);
+      localStorage.setItem("reports", JSON.stringify(active));
     } catch {}
     const token = new URLSearchParams(location.search).get("report");
     if (token) {
@@ -106,6 +113,7 @@ export default function Home() {
           token: result.token,
           title: urls.map((u) => new URL(u).hostname).join(" vs "),
           date: new Date().toLocaleDateString(),
+          created: Date.now(),
         },
         ...history,
       ].slice(0, 40);
@@ -186,7 +194,7 @@ export default function Home() {
             <ChevronRight />
             <b>{title}</b>
             <span className="badge">
-              <i /> On-device AI
+              <i /> Local AI
             </span>
           </header>
           <motion.section
@@ -331,7 +339,7 @@ export default function Home() {
                           {busy
                             ? "Capturing and scoring your selected viewports…"
                             : devices.length
-                              ? "Public HTTPS pages only · First viewport"
+                              ? "Public HTTPS only · First viewport · Saved for 30 days"
                               : "Select at least one device"}
                         </small>
                       </div>
@@ -340,8 +348,8 @@ export default function Home() {
                 ) : mode === 2 ? (
                   <>
                     <p className="subtitle">
-                      Reports opened from this browser’s analyses are available
-                      for 30 days.
+                      Reports created in this browser stay available for 30
+                      days.
                     </p>
                     {history.length ? (
                       history.map((h) => (
