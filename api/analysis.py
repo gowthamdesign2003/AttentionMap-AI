@@ -6,7 +6,8 @@ import numpy as np
 import torch
 
 from .nlp import prioritize
-from .vision import N, X, Y, density, features, model
+from .vision import N, model
+from .windows import alignment, goal, opening_score, predict, summarize
 
 
 @lru_cache
@@ -18,27 +19,14 @@ def load():
     return net.eval(), dict(np.load("models/industry.npz"))
 
 
-def goal(elements, priorities):
-    target = np.zeros_like(X)
-    for e, weight in zip(elements, priorities):
-        x, y, w, h = e["box"]
-        influence = np.exp(
-            -0.5
-            * (
-                ((X + 1 - 2 * x - w) / (0.10 + 0.65 * w)) ** 2
-                + ((Y + 1 - 2 * y - h) / (0.10 + 0.65 * h)) ** 2
-            )
-        )
-        target += density(influence) * weight
-    return density(target)
-
-
 def encode(image, ext):
     return base64.b64encode(cv2.imencode(ext, image)[1]).decode()
 
 
-def overlay(a):
-    intensity = cv2.resize(a, (384, 384), interpolation=cv2.INTER_LINEAR)
+def overlay(a, aspect):
+    intensity = cv2.resize(
+        a, (192, round(192 * aspect)), interpolation=cv2.INTER_LINEAR
+    )
     strength = np.uint8(
         255
         * np.clip(intensity / max(float(np.percentile(intensity, 99.7)), 1e-10), 0, 1)
@@ -47,20 +35,22 @@ def overlay(a):
     return encode(np.dstack((rgb, np.uint8(np.sqrt(strength / 255) * 235))), ".png")
 
 
-def analyze(device, shot, elements, context):
+def analyze(device, shot, elements, vh, context):
     net, weights = load()
     img = cv2.imdecode(np.frombuffer(shot, np.uint8), 1)
-    with torch.inference_mode():
-        pred = net(features(img)[None]).exp().numpy().reshape(N, N)
+    height, width = img.shape[:2]
+    pred, first = predict(net, img, vh)
+    rows = len(pred)
     industry, priorities = prioritize(elements, context, weights)
-    desired = goal(elements, priorities)
+    desired = goal(elements, priorities, rows, rows * vh / height)
+    sections = summarize(pred, desired, height, vh)
     gap = np.maximum(desired - pred, 0)
     notes = []
     for i in priorities.argsort()[::-1][:6]:
         e = elements[i]
         x, y, w, h = e["box"]
         region = np.s_[
-            int(y * N) : int(np.ceil((y + h) * N)),
+            int(y * rows) : int(np.ceil((y + h) * rows)),
             int(x * N) : int(np.ceil((x + w) * N)),
         ]
         diff = float((desired[region] - pred[region]).sum())
@@ -72,10 +62,12 @@ def analyze(device, shot, elements, context):
             "img": "Simplify nearby imagery and keep this image prominent",
             "input": "Use a visible label and a stronger field border",
         }.get(e["tag"], "Increase text contrast and reduce competing details nearby")
-        if y > 0.72:
+        if y * height % vh > 0.72 * vh:
             action += " and test a higher position in the viewport"
         elif (
-            device == "Mobile" and e["tag"] in {"button", "a", "input"} and h * 844 < 40
+            device == "Mobile"
+            and e["tag"] in {"button", "a", "input"}
+            and h * height < 40
         ):
             action += " and test a larger touch target"
         elif e["tag"] == "p" and len(e["text"]) > 100:
@@ -92,9 +84,13 @@ def analyze(device, shot, elements, context):
     return {
         "device": device,
         "industry": industry,
-        "score": round(float(np.minimum(pred, desired).sum()) * 100, 1),
+        "score": alignment(pred, desired),
+        "firstImpression": opening_score(first, elements, priorities, vh / height),
+        "width": width,
+        "height": height,
+        "sections": sections,
         "image": encode(img, ".jpg"),
-        "maps": [overlay(m) for m in (pred, desired, gap)],
+        "maps": [overlay(m, height / width) for m in (pred, desired, gap)],
         "notes": notes[:3],
         "priority": elements[priorities.argmax()]["text"],
     }

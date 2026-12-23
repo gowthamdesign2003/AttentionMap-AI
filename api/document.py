@@ -1,0 +1,127 @@
+"""Prepare a stable document and map DOM boxes into the captured pixel space."""
+
+import re
+from io import BytesIO
+
+from PIL import Image
+from playwright.async_api import Error as BrowserError
+
+
+class IncompletePage(ValueError):
+    pass
+
+
+REJECT = re.compile(
+    r"^(?:reject(?: all)?|decline(?: all)?|deny all|refuse all)(?: (?:optional |non-essential )?cookies)?$|^(?:use |allow |accept )?(?:only necessary|necessary only|essential only|strictly necessary only)(?: cookies)?$|^continue without accepting$",
+    re.IGNORECASE,
+)
+
+
+async def dismiss(page):
+    for frame in page.frames:
+        try:
+            buttons = frame.locator(
+                "button,[role=button],a,input[type=button],input[type=submit]"
+            )
+            for candidate in (
+                buttons.filter(has_text=REJECT),
+                frame.get_by_role("button", name=REJECT),
+            ):
+                for i in range(min(4, await candidate.count())):
+                    el = candidate.nth(i)
+                    if await el.is_visible() and await el.evaluate(
+                        """el=>{
+                        for(let p=el;p&&p!==document.body;p=p.parentElement||p.getRootNode().host){
+                            if(/cookie|consent|privacy|gdpr|iubenda|tracking/i.test([p.id,p.className,p.innerText?.slice(0,2000)].join(' ')))return true
+                        }
+                        return window!==window.top && /cookies|consent/i.test(document.body.innerText)
+                    }""",
+                        timeout=600,
+                    ):
+                        await el.click(timeout=1300)
+                        await page.wait_for_timeout(300)
+                        return True
+        except BrowserError:
+            continue
+    return False
+
+
+SIZE = """()=>[Math.max(document.documentElement.scrollWidth,document.body.scrollWidth,innerWidth),
+Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,innerHeight),innerHeight]"""
+EXTRACT = """([width,height])=>{
+ const out=[],counts=new Map()
+ for(const el of document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,a,button,[role=button],input,img,video,li,figcaption,summary,label,small,[role=heading]')){
+   if(!el.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue
+   const r=el.getBoundingClientRect(), x=Math.max(0,r.left+scrollX), y=Math.max(0,r.top+scrollY)
+   const w=Math.min(width,r.right+scrollX)-x,h=Math.min(height,r.bottom+scrollY)-y
+   if(w<4||h<4)continue
+   const text=(el.innerText?.trim()||el.alt||el.getAttribute('aria-label')||el.placeholder||el.title||'').trim().slice(0,140)
+   if(!text||el.matches('li')&&el.querySelector('a,p,button'))continue
+   const section=Math.floor(y/innerHeight),count=counts.get(section)||0
+   if(count>=100)continue
+   counts.set(section,count+1)
+   out.push({text,tag:el.tagName.toLowerCase(),box:[x/width,y/height,w/width,h/height]})
+ }
+ return out
+}"""
+
+
+def bounded(size):
+    width, height, viewport = size
+    if (
+        height > 32000
+        or width > 4096
+        or width * height > 40000000
+        or height > viewport * 40
+    ):
+        raise IncompletePage(
+            "Page exceeds the capture limit. No partial report was saved."
+        )
+    return size
+
+
+async def snapshot(page):
+    await dismiss(page)
+    await page.evaluate("""()=>{
+        document.documentElement.style.setProperty('scroll-behavior','auto','important')
+        document.documentElement.style.setProperty('scroll-snap-type','none','important')
+        for(const img of document.images) if(img.loading==='lazy')img.loading='eager'
+        scrollTo(0,0)
+    }""")
+    for attempt in range(2):
+        # Walk overlapping viewports, including any content added at the bottom.
+        for step in range(80):
+            _, height, vh = bounded(await page.evaluate(SIZE))
+            y = await page.evaluate("()=>scrollY")
+            if y + vh >= height - 1:
+                await page.wait_for_timeout(700)
+                if await dismiss(page):
+                    continue
+                if bounded(await page.evaluate(SIZE))[1] <= y + vh + 1:
+                    break
+            await page.evaluate("()=>scrollBy(0,Math.ceil(innerHeight*.8))")
+            await page.wait_for_timeout(220)
+            if step == 2:
+                await dismiss(page)
+        else:
+            raise IncompletePage("Page kept scrolling or could not reach the footer.")
+        await page.evaluate("""async()=>{
+           await Promise.race([Promise.allSettled([document.fonts.ready,...Array.from(document.images,i=>i.decode())]),new Promise(r=>setTimeout(r,3500))])
+           scrollTo(0,0)
+        }""")
+        await page.wait_for_timeout(450)
+        await dismiss(page)
+        size = bounded(await page.evaluate(SIZE))
+        if size[1] != height:
+            continue
+        elements = await page.evaluate(EXTRACT, size[:2])
+        shot = await page.screenshot(
+            full_page=True, animations="disabled", scale="css", timeout=16000
+        )
+        with Image.open(BytesIO(shot)) as image:
+            if list(image.size) != size[:2] or await page.evaluate(SIZE) != size:
+                continue
+        if not elements:
+            raise IncompletePage("No readable content found on this page.")
+        return shot, elements, size[2]
+    raise IncompletePage("Page layout changed during capture. Please retry.")

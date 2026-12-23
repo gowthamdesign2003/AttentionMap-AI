@@ -1,8 +1,8 @@
 import numpy as np
 from fastapi.testclient import TestClient
 
-from api.analysis import goal
 from api.main import app
+from api.windows import goal
 
 
 def test_goal():

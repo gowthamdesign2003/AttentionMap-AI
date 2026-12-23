@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .analysis import analyze, load
 from .capture import capture, validate
+from .document import IncompletePage
 from .nlp import encoder
 
 
@@ -96,12 +97,18 @@ async def run(payload: Request):
         sites = []
         try:
             for url in payload.urls:
-                async with asyncio.timeout(95):
+                async with asyncio.timeout(165):
                     shots = await capture(url, list(dict.fromkeys(payload.devices)))
                 results = [
                     await asyncio.to_thread(analyze, *shot, payload) for shot in shots
                 ]
                 sites.append({"url": url, "views": results})
+        except IncompletePage as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except TimeoutError as exc:
+            raise HTTPException(
+                422, "Full-page capture timed out. Try one device at a time."
+            ) from exc
         except Exception as exc:
             raise HTTPException(
                 422,

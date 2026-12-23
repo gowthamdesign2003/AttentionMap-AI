@@ -5,6 +5,8 @@ from urllib.parse import urlsplit
 
 from playwright.async_api import async_playwright
 
+from .document import snapshot
+
 SIZES = {"Desktop": (1440, 900), "Tablet": (820, 1180), "Mobile": (390, 844)}
 
 
@@ -76,17 +78,6 @@ async def tunnel(reader, writer):
             remote.close()
 
 
-EXTRACT = """() => Array.from(document.querySelectorAll('h1,h2,h3,p,a,button,[role=button],input,img,video')).flatMap(el=>{
- const r=el.getBoundingClientRect(),s=getComputedStyle(el)
- const x=Math.max(0,r.x),y=Math.max(0,r.y),w=Math.min(innerWidth,r.right)-x,h=Math.min(innerHeight,r.bottom)-y
- if(w<6||h<6||s.visibility!=='visible'||+s.opacity===0)return []
- const top=document.elementFromPoint(x+w/2,y+h/2)
- if(!top||(!el.contains(top)&&!top.contains(el)))return []
- const text=(el.innerText||el.alt||el.getAttribute('aria-label')||el.placeholder||el.title||'').trim().slice(0,140)
- return text?[{text,tag:el.tagName.toLowerCase(),box:[x/innerWidth,y/innerHeight,w/innerWidth,h/innerHeight]}]:[]
-}).slice(0,60)"""
-
-
 async def capture(url, devices):
     validate(url)
     proxy = await asyncio.start_server(tunnel, "127.0.0.1", 0)
@@ -123,7 +114,7 @@ async def capture(url, devices):
                     nonlocal requests
                     requests += 1
                     if (
-                        requests > 180
+                        requests > 500
                         or req.request.method not in ("GET", "HEAD")
                         or req.request.resource_type in ("media", "websocket")
                     ):
@@ -149,11 +140,7 @@ async def capture(url, devices):
                     "verify you are human",
                 }:
                     raise ValueError("Site requires human verification")
-                shot = await page.screenshot(animations="disabled", timeout=8000)
-                elements = await page.evaluate(EXTRACT)
-                if not elements:
-                    raise ValueError("No readable elements found in this viewport.")
-                results.append((device, shot, elements))
+                results.append((device, *await snapshot(page)))
                 await page.context.close()
         finally:
             await browser.close()
