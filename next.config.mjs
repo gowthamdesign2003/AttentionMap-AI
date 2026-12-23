@@ -2,7 +2,7 @@ export default {
   devIndicators: false,
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
-  experimental: { proxyTimeout: 240000 },
+  experimental: { proxyTimeout: 420000 },
   async rewrites() {
     return [
       {

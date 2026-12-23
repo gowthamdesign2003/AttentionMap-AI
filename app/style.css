@@ -557,3 +557,88 @@ strong {
     padding: 14px;
   }
 }
+.canvas-tools,
+.magnify,
+.bands {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.canvas-tools {
+  margin: 16px 0 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.canvas-tools small b {
+  color: #edf9f7;
+  margin-left: 4px;
+}
+.magnify,
+.bands button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #10141a;
+  font-size: 12px;
+}
+.magnify {
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+}
+.magnify button {
+  padding: 9px;
+}
+.magnify button svg:not(.wave) {
+  width: 16px;
+  height: 16px;
+}
+.magnify button:hover,
+.bands button:hover {
+  color: var(--mint);
+}
+.magnify span {
+  min-width: 43px;
+  text-align: center;
+}
+.magnify button:last-child {
+  border-left: 1px solid var(--line);
+}
+.bands {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px 2px 8px;
+}
+.bands button {
+  white-space: nowrap;
+  padding: 8px 11px;
+  color: var(--muted);
+}
+.bands b {
+  margin-left: 5px;
+  color: #ecf1f5;
+}
+.bands button[aria-pressed="true"] {
+  background: #17332f;
+  border-color: #418274;
+}
+.bands button[aria-pressed="true"] b {
+  color: var(--mint);
+}
+.viewer {
+  position: relative;
+  overflow: auto;
+  max-height: 65dvh;
+  border-radius: 10px;
+  background: #0b0e13;
+  margin: 6px 0 22px;
+  scrollbar-color: #546274 #10141b;
+}
+.viewer:focus-visible {
+  outline: 2px solid var(--mint);
+}
+.viewer .capture {
+  margin: 0 auto;
+  border-radius: 0;
+}
+.viewer .capture img:first-child {
+  height: auto;
+}

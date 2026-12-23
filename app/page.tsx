@@ -337,9 +337,9 @@ export default function Home() {
                         </button>
                         <small className="helper">
                           {busy
-                            ? "Capturing and scoring your selected viewports…"
+                            ? "Scrolling and analyzing the full page…"
                             : devices.length
-                              ? "Public HTTPS only · First viewport · Saved for 30 days"
+                              ? "Public HTTPS only · Full page · Saved for 30 days"
                               : "Select at least one device"}
                         </small>
                       </div>
@@ -388,14 +388,16 @@ function Guide() {
       <h2>01 · Capture</h2>
       <p>
         Enter a public HTTPS page without sensitive information. Chromium
-        captures the visible viewport at each size. Cookie banners and overlays
-        may affect the result.
+        scrolls through the page at each size and tries to reject optional
+        cookies. Check the screenshot for remaining overlays.
       </p>
       <h2>02 · Map attention</h2>
       <p>
-        A compact model trained on UEyes estimates visual attention. Local
-        MiniLM embeddings rank visible elements against your brief. Desired
-        attention is a design heuristic. The gap highlights unmet priorities.
+        A compact model trained on UEyes estimates attention in overlapping
+        screens. Only the opening screen represents a first impression. Later
+        estimates assume the visitor scrolls there. Local MiniLM embeddings rank
+        visible elements against your brief. Desired attention is a design
+        heuristic. The gap highlights unmet priorities.
       </p>
       <h2>03 · Review alignment</h2>
       <p>
