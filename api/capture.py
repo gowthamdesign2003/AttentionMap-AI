@@ -3,6 +3,7 @@ import ipaddress
 import socket
 from urllib.parse import urlsplit
 
+from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
 from .document import snapshot
@@ -79,6 +80,26 @@ async def tunnel(reader, writer):
             remote.close()
 
 
+# Render icons inside the isolated browser. Report viewers never contact peer sites.
+ICON = """async () => {
+  const links = [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')];
+  const sources = [...new Set([...links.map(el=>el.href),location.origin+'/favicon.ico'])];
+  for(const src of sources.filter(s=>s.startsWith('https://')).slice(0,3)){
+    try {
+      const img = new Image(32,32);
+      img.crossOrigin='anonymous';
+      img.src=src;
+      await img.decode();
+      const c=document.createElement('canvas');
+      c.width=c.height=32;
+      c.getContext('2d').drawImage(img,0,0,32,32);
+      return c.toDataURL('image/png');
+    } catch {}
+  }
+  return '';
+}"""
+
+
 async def capture(url, devices, evidence=None, *, evidence_only=False):
     validate(url)
     proxy = await asyncio.start_server(tunnel, "127.0.0.1", 0)
@@ -150,6 +171,18 @@ async def capture(url, devices, evidence=None, *, evidence_only=False):
                     meta["noindex"] |= (
                         "noindex" in response.headers.get("x-robots-tag", "").lower()
                     )
+                    if evidence_only:
+                        try:
+                            async with asyncio.timeout(2):
+                                icon = await page.evaluate(ICON)
+                                if (
+                                    isinstance(icon, str)
+                                    and icon.startswith("data:image/png;base64,")
+                                    and len(icon) < 9000
+                                ):
+                                    meta["favicon"] = icon
+                        except (TimeoutError, BrowserError):
+                            pass
                     evidence.append(meta)
                 await page.context.close()
         finally:

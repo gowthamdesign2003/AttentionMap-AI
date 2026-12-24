@@ -88,6 +88,15 @@ async def snapshot(page, *, evidence_only=False):
         for(const img of document.images) if(img.loading==='lazy')img.loading='eager'
         scrollTo(0,0)
     }""")
+    if evidence_only:
+        # SEO checks need rendered text and metadata, not a screenshot-sized layout.
+        for fraction in (0.25, 0.5, 0.75, 1, 0):
+            await page.evaluate(
+                "n=>scrollTo(0,document.documentElement.scrollHeight*n)", fraction
+            )
+            await page.wait_for_timeout(250)
+        await dismiss(page)
+        return None
     for attempt in range(2):
         # Walk overlapping viewports, including any content added at the bottom.
         for step in range(80):
@@ -114,8 +123,6 @@ async def snapshot(page, *, evidence_only=False):
         size = bounded(await page.evaluate(SIZE))
         if size[1] != height:
             continue
-        if evidence_only:
-            return None
         elements = await page.evaluate(EXTRACT, size[:2])
         shot = await page.screenshot(
             full_page=True, animations="disabled", scale="css", timeout=16000

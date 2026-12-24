@@ -188,11 +188,13 @@ def place(m):
     }.get(host.split(".")[-1], "")
 
 
-def audit(m, terms):
+def audit(m, terms, *, topic=None):
     title, desc = m["title"], m["description"]
     heads = m["headings"]
     label = next((t for n, t in heads if n == 1), title or m["name"])[:65].strip(" .!?")
     label = re.sub(r"[.!?]+", " ", label).strip()
+    if topic and (not label or re.search(r"[a-z][A-Z][a-z]", label)):
+        label = topic
     word_count = len(m["body"].split())
     present = set(tokens(m["body"] + " " + title + " " + desc))
     shared = [w for w in terms if w in present]

@@ -199,3 +199,114 @@ def test_single_generic_term_cannot_qualify_a_peer(monkeypatch):
     monkeypatch.setattr(competitors, "similarity", lambda *args: [0.8])
     details = {"terms": ["photography", "optics", "travel", "camera"], "location": ""}
     assert not competitors.compare(page(), [page()], details, None, [])
+
+
+def test_context_filters_offices_and_destinations():
+    from api.business import profile
+
+    site = {
+        **page(),
+        "title": "Study Abroad | Visa Counselling",
+        "description": "Study in USA with overseas education consultants",
+        "headings": [],
+        "location": "",
+        "body": "Home\nBest offers today\nExperience Centres Across India\n"
+        + "Office Number +91 123456789\n" * 40,
+    }
+    info = profile(site, "Education")
+    assert info["queries"] == [
+        "study abroad consultants india",
+        "overseas education consultants india",
+    ]
+    assert info["location"] == "India" and "office" not in info["terms"]
+
+
+def test_cache_and_throttle(monkeypatch):
+    import httpx
+
+    from api import discovery
+
+    calls = []
+    delays = []
+
+    async def request(self, url, **kwargs):
+        calls.append(kwargs["params"]["q"])
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={"results": [{"url": "https://example.org/"}]},
+        )
+
+    async def sleep(seconds):
+        delays.append(seconds)
+
+    monkeypatch.setattr(discovery, "_cache", {})
+    monkeypatch.setattr(discovery, "_next_request", 0)
+    monkeypatch.setattr(httpx.AsyncClient, "get", request)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    queries = ["alpha", "beta"]
+    assert asyncio.run(discovery.discover(queries))[2] == 2
+    assert asyncio.run(discovery.discover(queries))[2] == 0
+    assert calls == queries and len(delays) == 1 and 0 < delays[0] <= 1.5
+
+
+def test_backoff(monkeypatch):
+    from api import discovery
+
+    delays = []
+
+    async def sleep(seconds):
+        delays.append(seconds)
+
+    async def empty(query):
+        return {"results": []}
+
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    monkeypatch.setattr(discovery, "search", empty)
+    assert asyncio.run(discovery.discover(["one", "two"]))[2] == 4
+    assert delays == [0.75, 1.5, 3.0]
+
+
+def test_service_and_geographic_fit(monkeypatch):
+    details = {
+        "services": ["study abroad", "overseas education"],
+        "terms": ["study", "abroad", "overseas", "education"],
+        "location": "India",
+        "businessType": "consultants",
+    }
+    provider = {
+        **page(),
+        "url": "https://example.net/",
+        "title": "Study Abroad Consultants",
+        "location": "India",
+    }
+    other = {**provider, "url": "https://example.fr/", "location": "France"}
+    university = {
+        **provider,
+        "url": "https://example.org/",
+        "title": "University Study Abroad Programs",
+    }
+    monkeypatch.setattr(competitors, "similarity", lambda *args: [0.75] * 4)
+    peers = competitors.compare(
+        page(),
+        [other, university, provider, {**provider, "url": "https://app.example.com/"}],
+        details,
+        None,
+        [],
+    )
+    assert [p["url"] for p in peers] == [provider["url"], other["url"]]
+    assert peers[0]["relevance"] > peers[1]["relevance"]
+
+
+def test_rate_limit_stops_immediately(monkeypatch):
+    import httpx
+
+    from api import discovery
+
+    async def limited(query):
+        request = httpx.Request("GET", discovery.ENDPOINT)
+        httpx.Response(429, request=request).raise_for_status()
+
+    monkeypatch.setattr(discovery, "search", limited)
+    rows, warnings, count = asyncio.run(discovery.discover(["one", "two"]))
+    assert count == 1 and not rows and "rate limited" in warnings[0]

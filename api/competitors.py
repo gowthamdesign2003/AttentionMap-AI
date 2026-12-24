@@ -2,12 +2,14 @@
 
 import asyncio
 import logging
+import re
 from datetime import UTC, datetime
 
 from playwright.async_api import Error as BrowserError
 
+from .business import ADVISOR, STUDY, clean, profile, service_words
 from .capture import capture
-from .discovery import discover, eligible, host, profile, shortlist, similarity
+from .discovery import discover, eligible, host, shortlist, similarity
 from .seo import audit, keywords, place, tokens
 
 
@@ -78,22 +80,84 @@ def compare(site, pages, details, brief, items):
             )
         )
     )
-    texts = [" ".join((p["title"], p["description"], p["body"][:550])) for p in pages]
-    scores = similarity(texts, site, details, brief)
+    texts = [clean(p) for p in pages]
+    scores = similarity([t[:950] for t in texts], site, details, brief)
     ranked = []
-    for m, cos in zip(pages, scores):
-        overlap = set(terms) & set(keywords(m))
-        if len(overlap) < (2 if len(terms) >= 4 else 1) or cos < 0.44:
+    core = service_words(" ".join(details.get("services", []))) or set(terms)
+    for m, cos, text in zip(pages, scores, texts):
+        if host(m["url"]) == host(site["url"]) or not eligible(
+            m["url"], m["title"], host(site["url"])
+        ):
             continue
+        if re.search(r"\.(?:edu|gov|ac\.[a-z]{2}|gov\.[a-z]{2})$", host(m["url"])):
+            continue
+        words = service_words(text)
+        overlap = set(terms) & words
+        if (
+            details.get("businessType") == "consultants"
+            and "study abroad" in details["services"]
+        ) and not (STUDY.search(text[:1400]) and ADVISOR.search(text)):
+            continue
+        if (
+            not core & words
+            or len(overlap) < (2 if len(terms) >= 4 else 1)
+            or cos < 0.38
+        ):
+            continue
+        region = details["location"].casefold()
         local = bool(
-            details["location"]
-            and place(m).casefold() == details["location"].casefold()
+            region
+            and (
+                place(m).casefold() == region
+                or re.search(r"\b" + re.escape(region) + r"\b", text.casefold())
+            )
         )
-        score = (
-            0.8 * float(cos) + 0.14 * len(overlap) / max(1, len(terms)) + 0.06 * local
-        )
+        score = 0.65 * float(cos) + 0.25 * len(core & words) / len(core) + 0.1 * local
         peer = audit(m, terms)
-        gaps = [w for w in peer["keywords"] if w not in original][:4]
+        peer["keywords"] = keywords({**m, "body": text})
+        avoid = (
+            core
+            | set(tokens(region))
+            | {
+                "consultants",
+                "consultant",
+                "meet",
+                "expert",
+                "experts",
+                "partner",
+                "partners",
+                "international",
+                "assistance",
+                "students",
+                "agency",
+                "advisors",
+            }
+        )
+
+        gaps = [
+            w
+            for w in peer["keywords"]
+            if w not in original and w in words and w not in avoid
+        ][:4]
+        if m.get("favicon"):
+            peer["favicon"] = m["favicon"]
+        parts = re.split(r" [|–-] ", peer["name"])
+        if len(parts) == 2 and parts[0] == parts[1]:
+            peer["name"] = parts[0]
+        if "." in peer["name"]:
+            # Match the domain to an observed spelling in the rendered copy.
+            brand = host(m["url"]).split(".")[0]
+            for phrase in re.findall(r"[A-Za-z]+(?: [A-Za-z]+){0,3}", m["body"]):
+                if phrase.lower().replace(" ", "") == brand:
+                    peer["name"] = phrase
+                    break
+            for part in re.split(r" [|–-] ", m["title"]):
+                if (
+                    re.sub("[^a-z0-9]", "", part.lower())
+                    == host(m["url"]).split(".")[0]
+                ):
+                    peer["name"] = part.strip()
+                    break
         peer.update(
             gaps=gaps,
             sameRegion=local,
@@ -124,7 +188,23 @@ def recommendations(report):
                     "text": f"{advice} ({ahead} of {len(report['peers'])} comparison pages pass this check).",
                 }
             )
-    return recommendations
+    # Recommend only topics observed on several independent pages.
+    if len(report["peers"]) >= 2:
+        counts = {}
+        for peer in report["peers"]:
+            for gap in peer["gaps"]:
+                counts[gap] = counts.get(gap, 0) + 1
+        for gap, count in sorted(counts.items(), key=lambda item: -item[1])[:2]:
+            if count >= 2:
+                recommendations.append(
+                    {
+                        "priority": "Medium",
+                        "text": f"Explain how “{gap}” relates to {report['services'][0]} if you offer it, since {count} comparison pages mention it and your page does not.",
+                    }
+                )
+    return sorted(
+        recommendations, key=lambda r: ["High", "Medium", "Low"].index(r["priority"])
+    )
 
 
 async def research(site, brief, category):
@@ -140,8 +220,14 @@ async def research(site, brief, category):
     )
     try:
         details = await asyncio.to_thread(profile, site, category)
+        if details["services"]:
+            report.update(
+                audit(site, details["terms"][:6], topic=details["services"][0])
+            )
+            report["keywords"] = details["terms"]
         report.update(
             services=details["services"],
+            businessType=details["businessType"],
             location=details["location"],
             queries=details["queries"],
         )

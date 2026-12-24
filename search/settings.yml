@@ -1,6 +1,6 @@
 use_default_settings:
   engines:
-    keep_only: [duckduckgo, brave, bing]
+    keep_only: [duckduckgo, bing, yahoo]
 general:
   enable_metrics: false
 server:
@@ -18,5 +18,5 @@ outgoing:
 engines:
   - name: bing
     disabled: false
-  - name: brave
+  - name: yahoo
     disabled: false

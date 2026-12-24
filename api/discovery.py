@@ -2,18 +2,16 @@
 
 import asyncio
 import re
-from functools import lru_cache
+import time
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 import httpx
-import spacy
 import tldextract
-from keybert import KeyBERT
 from sklearn.metrics.pairwise import cosine_similarity
 
 from .capture import validate
-from .nlp import embed, encoder
-from .seo import keywords, place, tokens
+from .nlp import embed
 
 domain = tldextract.TLDExtract(
     suffix_list_urls=(), cache_dir=None, include_psl_private_domains=True
@@ -38,6 +36,12 @@ BLOCKED = {
     "trustpilot.com",
     "tripadvisor.com",
     "amazon.com",
+    "quora.com",
+    "medium.com",
+    "justdial.com",
+    "sulekha.com",
+    "indeed.com",
+    "glassdoor.com",
 }
 DIRECTORY = re.compile(
     r"\b(?:top|best)\s+\d+|\b(?:directories|directory|alternatives to|ranked|reviews|list of|job listings)\b|\b(?:best|top)\b.{0,45}\b(?:agencies|companies|providers|firms)\b",
@@ -50,95 +54,20 @@ def host(url):
     return parsed.top_domain_under_public_suffix or parsed.fqdn
 
 
-@lru_cache
-def models():
-    return spacy.load("en_core_web_sm"), KeyBERT(model=encoder())
-
-
-def unique(words):
-    return list(dict.fromkeys(w.lower() for w in words if w))
-
-
-def profile(site, category):
-    nlp, bert = models()
-    text = "\n".join(
-        [
-            site["title"],
-            site["description"],
-            *[t for level, t in site["headings"][:15] if level <= 3],
-            site["body"][:2500],
-        ]
-    )
-    doc = nlp(text)
-    terms = keywords(site)[:8]
-    location = site["location"][:60] or next(
-        (
-            e.text
-            for e in doc.ents
-            if e.label_ == "GPE"
-            and re.search(
-                r"\b(in|based in|serving|across|near)\s*$",
-                text[max(0, e.start_char - 14) : e.start_char],
-                re.IGNORECASE,
-            )
-        ),
-        place(site),
-    )
-    # Only public nouns/phrases and coarse locality enter the queries.
-    brand = set(tokens(site["name"])) | set(tokens(host(site["url"])))
-    brand.update(
-        t.lower_
-        for t in doc
-        if t.is_alpha
-        and len(t) > 3
-        and t.lower_ in host(site["url"]).split(".")[0]
-        and t.lower_ not in terms
-    )
-    chunks = []
-    for chunk in doc.noun_chunks:
-        words = [
-            t.lower_
-            for t in chunk
-            if t.is_alpha
-            and t.pos_ in ("ADJ", "NOUN", "PROPN")
-            and not t.is_stop
-            and t.lower_ not in brand
-        ]
-        if 1 <= len(words) <= 3 and set(words) & set(terms):
-            chunks.append(" ".join(words))
-    candidates = unique(terms + chunks)[:60]
-    phrases = []
-    if candidates:
-        scored = bert.extract_keywords(
-            text,
-            candidates=candidates,
-            keyphrase_ngram_range=(1, 3),
-            top_n=7,
-            use_mmr=True,
-            diversity=0.35,
-        )
-        phrases = [word for word, _ in scored]
-    services = [p for p in phrases if " " in p] or phrases[:3] or terms[:3]
-    category_words = [] if category == "General" else category.casefold().split()
-    region = re.findall(r"[^\W\d_]{2,}", location)[:3]
-    # Keep queries short and use two different service angles.
-    base = unique(terms[:2] + (" ".join(services[:2])).split())[:5]
-    alt = unique((" ".join(services[1:3])).split() + terms[2:5])[:4]
-    variants = [
-        " ".join(unique(words + category_words + region))[:150]
-        for words in (base, alt)
-        if words
-    ]
-    return {
-        "category": category,
-        "location": location,
-        "services": services,
-        "terms": terms,
-        "queries": unique(variants),
-    }
+# The API serializes analyses on one worker. Cache only successful public results.
+_cache = {}
+_next_request = 0.0
 
 
 async def search(query):
+    global _next_request
+    key = (ENDPOINT, datetime.now(UTC).date(), query)
+    now = time.monotonic()
+    if key in _cache and _cache[key][0] > now:
+        return {**_cache[key][1], "cached": True}
+    if _next_request > now:
+        await asyncio.sleep(_next_request - now)
+    _next_request = time.monotonic() + 1.5
     async with httpx.AsyncClient(
         trust_env=False, timeout=10, headers={"X-Real-IP": "127.0.0.1"}
     ) as client:
@@ -155,6 +84,14 @@ async def search(query):
         data = response.json()
         if not isinstance(data, dict) or not isinstance(data.get("results"), list):
             raise TypeError("Invalid search response")
+        if data["results"]:
+            if len(_cache) >= 64:
+                _cache.pop(next(iter(_cache)))
+            data = {
+                "results": data["results"][:35],
+                "unresponsive_engines": data.get("unresponsive_engines", []),
+            }
+            _cache[key] = (time.monotonic() + 1800, data)
         return data
 
 
@@ -162,12 +99,17 @@ async def discover(queries):
     items = []
     warnings = []
     attempts = 0
+    failures = 0
     for query in queries[:2]:
         for retry in range(2):
+            if failures:
+                await asyncio.sleep(min(4, 0.75 * 2 ** (failures - 1)))
             attempts += 1
             try:
                 async with asyncio.timeout(11):
                     data = await search(query)
+                if data.get("cached"):
+                    attempts -= 1
                 for err in data.get("unresponsive_engines") or []:
                     if isinstance(err, list) and len(err) >= 2:
                         warnings.append(f"{str(err[0])[:35]}: {str(err[1])[:70]}")
@@ -177,6 +119,7 @@ async def discover(queries):
                     if isinstance(r, dict) and isinstance(r.get("url"), str)
                 ]
                 if rows:
+                    failures = 0
                     items.extend(rows)
                     break
                 reason = "SearXNG returned no web results"
@@ -184,11 +127,18 @@ async def discover(queries):
                 reason = "Local SearXNG is unreachable on port 8888"
             except (TimeoutError, httpx.TimeoutException):
                 reason = "Local search timed out"
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 429:
+                    return (
+                        items,
+                        warnings + ["Local search rate limited. Retry later."],
+                        attempts,
+                    )
+                reason = "Search service HTTP " + str(exc.response.status_code)
             except (httpx.HTTPError, ValueError, TypeError):
                 reason = "Local search returned an invalid response"
-            if not retry:
-                await asyncio.sleep(0.6)
-            else:
+            failures += 1
+            if retry:
                 warnings.append(reason + " after two attempts")
         if not items and reason != "SearXNG returned no web results":
             break
@@ -209,7 +159,7 @@ def eligible(url, title, own):
         and not DIRECTORY.search(title)
         and not re.search(
             r"(?:/|-)(?:blog|news|articles|insights|resources|jobs|wiki|case-studies|case-study|"
-            r"definition|dictionary|glossary|trends|trending|tips|how-to|guides|guide-to|what-is)(?:/|-|$)|\.(pdf|zip|docx?)$",
+            r"definition|ranking|rankings|list|dictionary|glossary|trends|trending|tips|how-to|guides|guide-to|what-is)(?:/|-|$)|\.(pdf|zip|docx?)$",
             path,
         )
     )
@@ -235,6 +185,8 @@ def shortlist(items, site, details, brief):
     scores = similarity(snippets, site, details, brief)
     region = details["location"].casefold()
     for i, text in enumerate(snippets):
+        if any(p in text.casefold() for p in details["services"]):
+            scores[i] += 0.12
         if region and region in text.casefold():
             scores[i] += 0.06
     selected = {}
