@@ -1,13 +1,21 @@
 @import "tailwindcss";
 :root {
-  color-scheme: dark;
-  --mint: #68f1cd;
-  --line: #2a303a;
-  --muted: #a0a9bb;
+  color-scheme: light;
+  --paper: #fcfaf7;
+  --surface: #fff;
+  --ink: #1b1e39;
+  --muted: #5f6078;
+  --violet: #6039c5;
+  --violet-deep: #482398;
+  --lavender: #eee8ff;
+  --line: #e1dced;
+  --control-line: #cdc5de;
+  --selected-line: #a389e5;
+  --shadow: 0 8px 30px #4830790d;
 }
 body {
-  background: #0c0f14;
-  color: #f4f6fa;
+  background: var(--paper);
+  color: var(--ink);
   font:
     14px/1.55 "Manrope Variable",
     sans-serif;
@@ -33,7 +41,7 @@ button:disabled {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--violet);
   outline-offset: 3px;
 }
 svg:not(.wave) {
@@ -59,6 +67,8 @@ h2,
   align-items: center;
 }
 .brand {
+  /* Keep the header controls in place without a visible or focusable brand. */
+  visibility: hidden;
   height: 86px;
   padding-left: 10px;
   font-size: 19px;
@@ -67,9 +77,9 @@ h2,
   white-space: nowrap;
 }
 .logo {
-  background: var(--mint);
+  background: var(--violet);
   border-radius: 10px;
-  color: #092d29;
+  color: white;
   display: grid;
   place-items: center;
   width: 33px;
@@ -83,15 +93,15 @@ h2,
 }
 em {
   font-style: normal;
-  color: var(--mint);
+  color: var(--violet);
   margin-left: 4px;
 }
 .panel {
-  background: #14181f;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 18px;
   padding: 28px;
-  box-shadow: 0 8px 30px #0001;
+  box-shadow: var(--shadow);
   min-width: 0;
 }
 h2 {
@@ -103,8 +113,8 @@ h2 {
 input:not([type="range"]),
 textarea {
   display: block;
-  background: #0e1218;
-  border: 1px solid #303742;
+  background: var(--surface);
+  border: 1px solid var(--control-line);
   border-radius: 10px;
   padding: 13px 15px;
   width: 100%;
@@ -115,7 +125,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #828b9f;
+  color: #6b6982;
 }
 textarea {
   height: 106px;
@@ -123,8 +133,8 @@ textarea {
 }
 input:not([type="range"]):focus,
 textarea:focus {
-  border-color: var(--mint);
-  box-shadow: 0 0 0 3px #68f1cd10;
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px #7855df21;
 }
 .chips {
   flex-wrap: wrap;
@@ -134,14 +144,14 @@ textarea:focus {
 .chips button {
   font-size: 11px;
   font-weight: 550;
-  border: 1px solid #333a46;
+  border: 1px solid var(--control-line);
   border-radius: 30px;
   padding: 6px 11px;
-  color: #b5bfce;
+  color: var(--muted);
 }
 .chips button[aria-pressed="true"] {
-  border-color: #57cdb1;
-  color: var(--mint);
+  border-color: var(--selected-line);
+  color: var(--violet);
 }
 .primary,
 .secondary {
@@ -151,8 +161,8 @@ textarea:focus {
   font-weight: 760;
 }
 .primary {
-  background: var(--mint);
-  color: #0a2620;
+  background: var(--violet);
+  color: white;
   width: 100%;
   padding: 16px;
   margin-top: 18px;
@@ -160,11 +170,11 @@ textarea:focus {
 }
 .primary:hover:enabled {
   transform: translateY(-2px);
-  background: #8cffe2;
+  background: var(--violet-deep);
 }
 [role="alert"] {
-  background: #311c24;
-  color: #ffbec9;
+  background: #ffecef;
+  color: #98253d;
   border-radius: 12px;
   padding: 14px;
   margin-top: 14px;
@@ -183,7 +193,7 @@ textarea:focus {
 .secondary,
 .tabs {
   border: 1px solid var(--line);
-  background: #151a22;
+  background: var(--surface);
   padding: 10px 14px;
 }
 .tabs {
@@ -198,15 +208,15 @@ textarea:focus {
   border-radius: 8px;
 }
 .tabs button[aria-pressed="true"] {
-  background: #263e3b;
-  color: var(--mint);
+  background: var(--lavender);
+  color: var(--violet);
 }
 .maps {
   margin: 19px 0 12px;
   width: fit-content;
 }
 input[type="range"] {
-  accent-color: var(--mint);
+  accent-color: var(--violet);
 }
 .result {
   padding: 20px;
@@ -236,7 +246,7 @@ strong {
   height: 100%;
 }
 .capture i {
-  outline: 3px solid var(--mint);
+  outline: 3px solid var(--violet);
   box-shadow: 0 0 0 800px #0006;
 }
 .capture.Mobile {
@@ -258,7 +268,7 @@ strong {
   margin-top: 6px;
 }
 .note:hover b {
-  color: var(--mint);
+  color: var(--violet);
 }
 .canvas-tools,
 .magnify,
@@ -273,14 +283,14 @@ strong {
   justify-content: space-between;
 }
 .canvas-tools small b {
-  color: #edf9f7;
+  color: var(--ink);
   margin-left: 4px;
 }
 .magnify,
 .bands button {
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #10141a;
+  background: var(--surface);
   font-size: 12px;
 }
 .magnify {
@@ -296,7 +306,7 @@ strong {
 }
 .magnify button:hover,
 .bands button:hover {
-  color: var(--mint);
+  color: var(--violet);
 }
 .magnify span {
   min-width: 43px;
@@ -317,26 +327,26 @@ strong {
 }
 .bands b {
   margin-left: 5px;
-  color: #ecf1f5;
+  color: var(--ink);
 }
 .bands button[aria-pressed="true"] {
-  background: #17332f;
-  border-color: #418274;
+  background: var(--lavender);
+  border-color: var(--selected-line);
 }
 .bands button[aria-pressed="true"] b {
-  color: var(--mint);
+  color: var(--violet);
 }
 .viewer {
   position: relative;
   overflow: auto;
   max-height: 65dvh;
   border-radius: 10px;
-  background: #0b0e13;
+  background: #f5f3fa;
   margin: 6px 0 22px;
-  scrollbar-color: #546274 #10141b;
+  scrollbar-color: #b8abcf #f5f3fa;
 }
 .viewer:focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--violet);
 }
 .viewer .capture {
   margin: 0 auto;
@@ -345,26 +355,18 @@ strong {
 .viewer .capture img:first-child {
   height: auto;
 }
-:root {
-  --mint: #ccbcff;
-  --line: #ffffff18;
-  --muted: #aaa8bc;
-}
-body {
-  background: #100f16;
-  color: #f4f2fa;
-}
 .studio {
   position: relative;
   min-height: 100dvh;
-  background: radial-gradient(ellipse at 48% 22%, #35294c5c, transparent 66%);
+  background: radial-gradient(ellipse at 48% 22%, #e9e1ff99, transparent 66%);
   isolation: isolate;
 }
 .Website {
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 72%, #5032714d, transparent 54%),
-    radial-gradient(ellipse at 77% 100%, #39387e59, transparent 47%), #100f17;
+    radial-gradient(ellipse at 50% 72%, #e2d7ff91, transparent 54%),
+    radial-gradient(ellipse at 77% 100%, #d5d3ff80, transparent 47%),
+    var(--paper);
 }
 .mast,
 .mast button,
@@ -384,7 +386,7 @@ body {
   justify-content: space-between;
   padding: 0 4vw;
   border-bottom: 1px solid var(--line);
-  background: #100f1690;
+  background: #fffefbd9;
   backdrop-filter: blur(18px);
   position: relative;
   z-index: 2;
@@ -395,15 +397,15 @@ body {
 }
 .mast button:not(.brand) {
   font-size: 13px;
-  color: #d2ccde;
+  color: #4d4865;
   padding: 9px;
   border-radius: 10px;
 }
 .mast button:hover,
 .compare:hover,
 .back:hover {
-  color: white;
-  background: #ffffff0b;
+  color: var(--violet-deep);
+  background: var(--lavender);
 }
 .brand {
   height: auto;
@@ -429,7 +431,7 @@ h1,
 h1 em {
   font-style: italic;
   font-weight: 400;
-  color: #c4a7fc;
+  color: #7042d1;
 }
 .flow {
   display: block;
@@ -448,15 +450,15 @@ h1 em {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.19em;
-  color: #c3abd9;
+  color: var(--violet);
   font-weight: 650;
 }
 .kicker i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  box-shadow: 0 0 15px #c9a3ff;
-  background: #dbc5ff;
+  box-shadow: 0 0 15px #8950f695;
+  background: #8054de;
 }
 .intro h1 {
   font-size: clamp(50px, 7vw, 84px);
@@ -473,37 +475,43 @@ h1 em {
 }
 .searchbox {
   padding: 8px 8px 8px 22px;
-  border: 1px solid #ffffff2f;
-  background: #24212ecd;
+  border: 1px solid #d9ceeb;
+  background: #ffffffed;
   backdrop-filter: blur(20px);
   border-radius: 22px;
   margin: 42px auto 20px;
   box-shadow:
-    0 16px 50px #08060f55,
-    0 0 0 6px #d5bfff06;
-  color: #c5b9d9;
+    0 16px 50px #56338e19,
+    0 0 0 6px #8e6bc60a;
+  color: #766597;
 }
 .searchbox:focus-within {
-  border-color: var(--mint);
+  border-color: var(--violet);
 }
 .searchbox input:not([type="range"]) {
   min-width: 0;
   font-size: 16px;
   margin: 0;
   background: none;
-  color: white;
+  color: var(--ink);
   border: 0;
   box-shadow: none;
   padding-left: 5px;
 }
 .primary {
-  color: #1e1730;
-  background: linear-gradient(115deg, #ece0ff, #c5abff);
+  color: white;
+  box-shadow: 0 5px 16px #5930bb26;
+  background: linear-gradient(115deg, #7546dc, #5930bb);
   border-radius: 15px;
   white-space: nowrap;
 }
+.primary:disabled,
+fieldset:disabled .primary {
+  opacity: 1;
+  background: #695398;
+}
 .primary:hover:enabled {
-  background: #e1cfff;
+  background: var(--violet-deep);
 }
 .searchbox .primary {
   width: auto;
@@ -514,7 +522,7 @@ h1 em {
 .compare,
 .back {
   margin: 0 auto;
-  color: #bab3ca;
+  color: #58536e;
   font-size: 13px;
   padding: 8px;
   border-radius: 9px;
@@ -565,14 +573,14 @@ h1 em {
 .context input:not([type="checkbox"]),
 .context textarea,
 .second {
-  background: #ffffff06;
-  border: 1px solid #ffffff26;
-  color: #f4f2fa;
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  color: var(--ink);
   border-radius: 13px;
 }
 .context input:focus,
 .context textarea:focus {
-  border-color: #ba9de5;
+  border-color: var(--violet);
 }
 .context p.discovery {
   margin: 18px 0 0;
@@ -584,11 +592,12 @@ h1 em {
   margin-top: 9px;
 }
 .chips button {
+  background: var(--surface);
   font-size: 13px;
   letter-spacing: -0.01em;
   padding: 8px 14px;
-  border-color: #ffffff26;
-  color: #c9c5d5;
+  border-color: var(--control-line);
+  color: #49455f;
   text-align: left;
 }
 .chips button:hover,
@@ -596,9 +605,9 @@ h1 em {
 .tabs button[aria-pressed="true"],
 .bands button[aria-pressed="true"],
 .maprow[aria-pressed="true"] {
-  background: #bfa4ff19;
-  color: #e2d2ff;
-  border-color: #b59ae692;
+  background: var(--lavender);
+  color: var(--violet-deep);
+  border-color: var(--selected-line);
 }
 .chips button svg:not(.wave) {
   width: 14px;
@@ -612,7 +621,7 @@ h1 em {
 .veil {
   position: fixed;
   inset: 0;
-  background: #090711aa;
+  background: #2a1c514d;
   backdrop-filter: blur(9px);
   z-index: 5;
   display: grid;
@@ -623,7 +632,7 @@ h1 em {
 .secondary,
 .magnify,
 .bands button {
-  background: #1a1823;
+  background: var(--surface);
   border-color: var(--line);
 }
 .sheet {
@@ -654,11 +663,11 @@ h1 em {
   overflow: auto;
   padding: clamp(16px, 2vw, 32px);
   scrollbar-width: thin;
-  scrollbar-color: #484055 transparent;
+  scrollbar-color: #b8abcf transparent;
 }
 .inspector {
   border-right: 1px solid var(--line);
-  background: #14121bed;
+  background: #ffffffeb;
   overflow-wrap: anywhere;
 }
 .inspector h1 {
@@ -682,14 +691,14 @@ h1 em {
 .scores div {
   padding: 15px;
   border: 1px solid var(--line);
-  background: linear-gradient(125deg, #2c253b, #201d29);
+  background: linear-gradient(125deg, #f0eaff, #faf8ff);
   border-radius: 15px;
   font-size: 12px;
-  color: #dad3e5;
+  color: #51446e;
 }
 .scores strong {
   display: block;
-  color: #ddcfff;
+  color: var(--violet);
   font:
     32px Georgia,
     serif;
@@ -708,13 +717,13 @@ h1 em {
 }
 .blockinfo p,
 .blockinfo details {
-  color: #bcb7cb;
+  color: #51526a;
   line-height: 1.65;
   margin: 10px 0;
 }
 .blockinfo a,
 .blockinfo summary {
-  color: #d1bbff;
+  color: var(--violet);
   cursor: pointer;
 }
 .checkline {
@@ -743,18 +752,23 @@ h1 em {
   font-size: 11px;
   border-radius: 5px;
   padding: 2px 6px;
-  background: #ffffff0d;
+  background: var(--lavender);
 }
 .High {
-  color: #ffafb3;
+  color: #9d2546;
+  background: #ffe9ef;
 }
 .Medium {
-  color: #ffd397;
+  color: #874601;
+  background: #fff0da;
 }
 .Low {
-  color: #abe7d1;
+  color: #126153;
+  background: #def6ed;
 }
 .peer {
+  background: var(--surface);
+  box-shadow: var(--shadow);
   border: 1px solid var(--line);
   padding: 14px;
   border-radius: 13px;
@@ -768,7 +782,7 @@ h1 em {
   text-decoration: none;
 }
 .peer strong {
-  color: var(--ink, #faf8ff);
+  color: var(--ink);
   font-size: 14px;
 }
 .peer a:hover small {
@@ -782,7 +796,7 @@ h1 em {
 }
 .peer img,
 .monogram {
-  background: #ffffff10;
+  background: #f4f0fc;
   border-radius: 8px;
   padding: 4px;
 }
@@ -800,7 +814,7 @@ h1 em {
   color: var(--muted);
 }
 .peerMetrics strong {
-  color: var(--mint);
+  color: var(--violet);
 }
 .preview {
   display: flex;
@@ -846,7 +860,7 @@ h1 em {
   margin: 12px 0 16px;
 }
 .preview-title strong {
-  color: var(--mint);
+  color: var(--violet);
 }
 .preview .canvas-tools {
   margin: 8px 0;
