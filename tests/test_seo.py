@@ -102,6 +102,7 @@ def test_manual_and_search(monkeypatch):
             True,
         )
     )
+    assert len(result["query"].split()) == len(set(result["query"].split()))
     assert result["position"] == 1
     assert len(result["peers"]) == 2
     assert {p["position"] for p in result["peers"]} == {None, 2}

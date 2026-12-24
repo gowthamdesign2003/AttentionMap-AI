@@ -127,9 +127,8 @@ def compare(site, other, terms, brief, category):
 
 async def research(site, brief, category, manual, discover):
     terms = keywords(site)[:6]
-    query = " ".join(
-        terms[:4] + [category if category != "General" else "", place(site)]
-    ).strip()
+    parts = terms[:4] + [category if category != "General" else "", place(site)]
+    query = " ".join(dict.fromkeys(" ".join(parts).casefold().split()))[:180]
     report = audit(site, terms)
     peers = []
     failed = []

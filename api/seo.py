@@ -293,9 +293,19 @@ def audit(m, terms):
     check(
         "Topic in title",
         bool(set(terms) & set(tokens(title))) if terms else bool(title),
-        8,
+        5,
         "Medium",
         f"Include “{focus}” in the title if it describes the primary offer on “{label}”.",
+    )
+    main_terms = tokens(label)
+    check(
+        "Heading and title consistency",
+        m["h1"] == 1
+        and len(set(main_terms) & set(tokens(title))) >= min(2, len(set(main_terms)))
+        and bool(main_terms),
+        3,
+        "Low",
+        f"Align the title and main heading around the key terms in “{label}” so visitors can recognize the landing page.",
     )
     long = next(
         (
