@@ -47,6 +47,18 @@ if not Path(".next/BUILD_ID").is_file():
     sys.exit("Run npm run build first.")
 port = int(os.getenv("PORT", "3100"))
 try:
+    # Search is optional for the process supervisor. Outages must not stop reports.
+    search = None
+    engine = Path("data/search-env/bin/python")
+    if engine.exists() and Path("data/searxng/searx/webapp.py").exists():
+        search = subprocess.Popen(
+            [str(engine), "search/serve.py"], start_new_session=True
+        )
+    else:
+        print(
+            "SearXNG is missing. Run python search/install.py to enable competitor discovery.",
+            flush=True,
+        )
     if not os.getenv("DATABASE_URL") and not os.getenv("EXISTING_DEV_DB"):
         wait_for(start("node", "dev-db.mjs"), 55432)
     wait_for(
@@ -82,6 +94,8 @@ try:
 except KeyboardInterrupt:
     pass
 finally:
+    if search is not None:
+        children.insert(0, search)
     for child in reversed(children):
         if child.poll() is None:
             child.terminate()

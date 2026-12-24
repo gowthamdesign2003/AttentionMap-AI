@@ -1,0 +1,22 @@
+use_default_settings:
+  engines:
+    keep_only: [duckduckgo, brave, bing]
+general:
+  enable_metrics: false
+server:
+  bind_address: 127.0.0.1
+  port: 8888
+  limiter: false
+  public_instance: false
+search:
+  formats: [html, json]
+  autocomplete: ""
+  default_lang: en
+outgoing:
+  request_timeout: 7.0
+  max_request_timeout: 9.0
+engines:
+  - name: bing
+    disabled: false
+  - name: brave
+    disabled: false
