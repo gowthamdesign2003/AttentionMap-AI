@@ -29,7 +29,7 @@ io.observe(document.getElementById('trigger'))
 </script>"""
 
 
-async def fixture(device):
+async def fixture(device, html=HTML, expected_title="rejected"):
     width, height = SIZES[device]
     async with (
         async_playwright() as p,
@@ -39,9 +39,9 @@ async def fixture(device):
             viewport={"width": width, "height": height},
             is_mobile=device != "Desktop",
         )
-        await page.set_content(HTML)
+        await page.set_content(html)
         result = await snapshot(page)
-        assert await page.title() == "rejected"
+        assert await page.title() == expected_title
         return result
 
 
@@ -95,3 +95,35 @@ def test_overlap_and_tail():
     assert np.isclose(target[:96].sum(), 0.5)
     with pytest.raises(IncompletePage):
         bounded([1440, 33000, 900])
+
+
+def test_scroll_dependent_header():
+    html = """<!doctype html>
+    <style>*{margin:0}header{height:80px}main{height:1800px}
+    footer{height:120px;background:#19cb88}</style>
+    <header><a>Home</a></header><main><h1>Jobs</h1></main>
+    <footer><a>Last link</a></footer>
+    <script>
+    addEventListener('scroll',()=>{
+      document.body.style.paddingTop=scrollY>0?'80px':'0'
+      if(scrollY>0)document.title='scrolled'
+    })
+    </script>"""
+    shot, elements, _ = asyncio.run(fixture("Desktop", html, "scrolled"))
+    image = Image.open(BytesIO(shot))
+    assert image.size == (1440, 2000)
+    assert image.getpixel((1439, 1999))[:3] == (25, 203, 136)
+    boxes = {e["text"]: e["box"] for e in elements}
+    assert boxes["Home"][1] == 0
+    assert boxes["Last link"][1] * image.height == pytest.approx(1880, abs=3)
+
+
+def test_continuous_reflow_is_rejected():
+    html = """<!doctype html><h1>Unstable layout</h1>
+    <main style="height:1100px"></main>
+    <script>
+    const main = document.querySelector('main')
+    setInterval(()=>main.style.height=(main.offsetHeight-1)+'px',80)
+    </script>"""
+    with pytest.raises(IncompletePage, match="layout changed"):
+        asyncio.run(fixture("Desktop", html))

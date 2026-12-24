@@ -80,6 +80,25 @@ def bounded(size):
     return size
 
 
+async def settled_size(page):
+    # Sticky headers can change the page height between the footer and the top.
+    # Require three matching samples at the capture position, within two seconds.
+    previous = None
+    matches = 0
+    for _ in range(10):
+        await page.wait_for_timeout(200)
+        size = bounded(await page.evaluate(SIZE))
+        if await page.evaluate("()=>scrollY") != 0:
+            await page.evaluate("()=>scrollTo(0,0)")
+            previous = None
+            continue
+        matches = matches + 1 if size == previous else 1
+        if matches == 3:
+            return size
+        previous = size
+    return None
+
+
 async def snapshot(page, *, evidence_only=False):
     await dismiss(page)
     await page.evaluate("""()=>{
@@ -118,10 +137,9 @@ async def snapshot(page, *, evidence_only=False):
            await Promise.race([Promise.allSettled([document.fonts.ready,...Array.from(document.images,i=>i.decode())]),new Promise(r=>setTimeout(r,3500))])
            scrollTo(0,0)
         }""")
-        await page.wait_for_timeout(450)
         await dismiss(page)
-        size = bounded(await page.evaluate(SIZE))
-        if size[1] != height:
+        size = await settled_size(page)
+        if size is None:
             continue
         elements = await page.evaluate(EXTRACT, size[:2])
         shot = await page.screenshot(
