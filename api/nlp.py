@@ -1,4 +1,7 @@
+from collections import OrderedDict
 from functools import lru_cache
+from hashlib import sha256
+from threading import Lock
 
 import numpy as np
 from sentence_transformers import SentenceTransformer
@@ -69,10 +72,31 @@ def encoder():
     return SentenceTransformer("models/encoder", local_files_only=True, device="cpu")
 
 
+# Bounded CPU cache shared across device captures. Retain digests rather than
+# raw business briefs. Restore duplicate rows in the original DOM order.
+_vectors = OrderedDict()
+_vector_lock = Lock()
+
+
 def embed(texts):
-    return encoder().encode(
-        texts, normalize_embeddings=True, show_progress_bar=False, batch_size=8
-    )
+    with _vector_lock:
+        keys = [sha256(t.encode()).digest() for t in texts]
+        rows = {key: _vectors[key] for key in keys if key in _vectors}
+        missing = {key: text for key, text in zip(keys, texts) if key not in rows}
+        if missing:
+            encoded = encoder().encode(
+                list(missing.values()),
+                normalize_embeddings=True,
+                show_progress_bar=False,
+                batch_size=16,
+            )
+            rows.update(zip(missing, encoded))
+        for key, row in rows.items():
+            _vectors[key] = row.copy()
+            _vectors.move_to_end(key)
+        while len(_vectors) > 4096:
+            _vectors.popitem(last=False)
+        return np.stack([rows[key] for key in keys])
 
 
 def prioritize(elements, context, weights):

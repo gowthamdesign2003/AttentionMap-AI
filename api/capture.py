@@ -1,6 +1,7 @@
 import asyncio
 import ipaddress
 import socket
+from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 from playwright.async_api import Error as BrowserError
@@ -100,8 +101,13 @@ ICON = """async () => {
 }"""
 
 
-async def capture(url, devices, evidence=None, *, evidence_only=False):
-    validate(url)
+# One Chromium process per API lifespan. Each page owns a fresh incognito
+# context and the same restricted CONNECT proxy applies to every request.
+_shared = None
+
+
+@asynccontextmanager
+async def browser_session():
     proxy = await asyncio.start_server(tunnel, "127.0.0.1", 0)
     async with proxy, async_playwright() as pw:
         browser = await pw.chromium.launch(
@@ -115,18 +121,52 @@ async def capture(url, devices, evidence=None, *, evidence_only=False):
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
             ],
         )
-        results = []
         try:
-            for device in devices:
-                w, h = SIZES[device]
-                page = await browser.new_page(
-                    viewport={"width": w, "height": h},
-                    is_mobile=device != "Desktop",
-                    has_touch=device != "Desktop",
-                    service_workers="block",
-                    accept_downloads=False,
-                )
+            yield browser
+        finally:
+            await browser.close()
 
+
+@asynccontextmanager
+async def browser_lifespan():
+    global _shared
+    async with browser_session() as browser:
+        _shared = (asyncio.get_running_loop(), browser, asyncio.Semaphore(3))
+        try:
+            yield
+        finally:
+            _shared = None
+
+
+@asynccontextmanager
+async def browser_slot():
+    if (
+        _shared
+        and _shared[0] is asyncio.get_running_loop()
+        and _shared[1].is_connected()
+    ):
+        async with _shared[2]:
+            yield _shared[1]
+    else:
+        async with browser_session() as browser:
+            yield browser
+
+
+async def capture(url, devices, evidence=None, *, evidence_only=False):
+    validate(url)
+    results = []
+    for device in devices:
+        async with browser_slot() as browser:
+            w, h = SIZES[device]
+            context = await browser.new_context(
+                viewport={"width": w, "height": h},
+                is_mobile=device != "Desktop",
+                has_touch=device != "Desktop",
+                service_workers="block",
+                accept_downloads=False,
+            )
+            try:
+                page = await context.new_page()
                 page.context.on(
                     "page", lambda extra: asyncio.create_task(extra.close())
                 )
@@ -184,7 +224,7 @@ async def capture(url, devices, evidence=None, *, evidence_only=False):
                         except (TimeoutError, BrowserError):
                             pass
                     evidence.append(meta)
-                await page.context.close()
-        finally:
-            await browser.close()
-        return results
+
+            finally:
+                await context.close()
+    return results

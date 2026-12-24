@@ -23,6 +23,9 @@ def encode(image, ext):
     return base64.b64encode(cv2.imencode(ext, image)[1]).decode()
 
 
+ALPHA = np.uint8(np.sqrt(np.arange(256) / 255) * 235)
+
+
 def overlay(a, aspect):
     intensity = cv2.resize(
         a, (192, round(192 * aspect)), interpolation=cv2.INTER_LINEAR
@@ -32,7 +35,7 @@ def overlay(a, aspect):
         * np.clip(intensity / max(float(np.percentile(intensity, 99.7)), 1e-10), 0, 1)
     )
     rgb = cv2.applyColorMap(strength, cv2.COLORMAP_TURBO)
-    return encode(np.dstack((rgb, np.uint8(np.sqrt(strength / 255) * 235))), ".png")
+    return encode(np.dstack((rgb, ALPHA[strength])), ".png")
 
 
 def peak(values, height, vh):

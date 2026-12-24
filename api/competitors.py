@@ -10,6 +10,7 @@ from playwright.async_api import Error as BrowserError
 from .business import ADVISOR, STUDY, clean, profile, service_words
 from .capture import capture
 from .discovery import discover, eligible, host, shortlist, similarity
+from .progress import Progress
 from .seo import audit, keywords, place, tokens
 
 
@@ -50,13 +51,17 @@ async def inspect_candidates(urls, own):
         except (BrowserError, ValueError, OSError, TimeoutError, IndexError):
             failed.append(host(url))
 
-    # At most two Chromium instances in memory. Keep completed work on timeout.
+    # Start the next site as soon as a context is available.
+    slots = asyncio.Semaphore(2)
+
+    async def worker(url):
+        async with slots:
+            await inspect(url)
+
     try:
-        async with asyncio.timeout(108):
-            for i in range(0, len(urls), 2):
-                async with asyncio.TaskGroup() as group:
-                    for url in urls[i : i + 2]:
-                        group.create_task(inspect(url))
+        async with asyncio.timeout(108), asyncio.TaskGroup() as group:
+            for url in urls:
+                group.create_task(worker(url))
     except TimeoutError:
         failed.extend(
             host(u) for u in urls if host(u) not in {host(p["url"]) for p in pages}
@@ -211,7 +216,9 @@ def recommendations(report):
     )
 
 
-async def research(site, brief, category):
+async def research(site, brief, category, progress=None):
+    progress = progress or Progress(["Desktop"])
+    stage = -4
     report = audit(site, keywords(site)[:6])
     report.update(
         provider="SearXNG",
@@ -235,11 +242,17 @@ async def research(site, brief, category):
             location=details["location"],
             queries=details["queries"],
         )
+        progress.mark(stage, "done")
+        progress.send("seo", dict(report))
+        stage = -3
         if not details["queries"]:
+            progress.mark(stage, "skipped")
+            progress.mark(-2, "skipped")
             report["warnings"].append(
                 "Too little public text to build a relevant search."
             )
             return report
+        progress.mark(stage, "running")
         items, warnings, attempts = await discover(details["queries"])
         report.update(
             warnings=warnings,
@@ -248,8 +261,13 @@ async def research(site, brief, category):
             **observation(site["url"], items),
         )
         if not items:
+            progress.mark(stage, "unavailable")
+            progress.mark(-2, "skipped")
             return report
         urls = await asyncio.to_thread(shortlist, items, site, details, brief)
+        progress.mark(stage, "done")
+        stage = -2
+        progress.mark(stage, "running" if urls else "skipped")
         pages, failed = await inspect_candidates(urls, host(site["url"]))
         peers = await asyncio.to_thread(compare, site, pages, details, brief, items)
         report.update(
@@ -260,7 +278,12 @@ async def research(site, brief, category):
                 f"Only {len(peers)} distinct sites passed the content and relevance checks."
             )
         report["recommendations"] = recommendations(report)
+        if urls:
+            progress.mark(stage, "done" if pages else "unavailable")
     except Exception as exc:  # noqa: BLE001 - isolate optional research from the report
+        progress.mark(stage, "unavailable")
+        for step in range(stage + 1, -1):
+            progress.mark(step, "skipped")
         # A discovery failure must not discard the primary page or its maps.
         logging.getLogger(__name__).warning(
             "Discovery unavailable (%s)", type(exc).__name__

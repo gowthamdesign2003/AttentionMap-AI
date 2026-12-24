@@ -41,10 +41,10 @@ def predict(net, image, vh):
     rows = round(height * N * 2 / vh)
     acc = np.zeros((rows, N), np.float32)
     total = np.zeros((rows, 1), np.float32)
-    for start in starts:
-        local = (
-            net(features(image[start : start + vh])[None]).exp().numpy().reshape(N, N)
-        )
+    # The network normalizes each viewport independently along dim=1.
+    batch = torch.stack([features(image[start : start + vh]) for start in starts])
+    predictions = net(batch).exp().numpy().reshape(-1, N, N)
+    for start, local in zip(starts, predictions):
         lo, hi = round(start * rows / height), round((start + vh) * rows / height)
         values = cv2.resize(local, (N, hi - lo))
         # Cosine taper in overlapping strips, normalized even at irregular last step.
