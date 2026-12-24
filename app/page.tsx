@@ -2,47 +2,59 @@
 import { useEffect, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import {
-  ScanLine,
-  Columns2,
   History,
-  CircleHelp,
-  Monitor,
-  Tablet,
-  Smartphone,
   ArrowRight,
-  Link2,
-  SlidersHorizontal,
-  Check,
-  LoaderCircle,
-  ShieldCheck,
-  ChevronRight,
-  Menu,
-  X,
-  Focus,
+  ArrowLeft,
   Globe2,
+  LoaderCircle,
+  Columns2,
+  Focus,
+  CircleHelp,
+  X,
+  Plus,
+  Check,
   ExternalLink,
 } from "lucide-react";
 import { Results, type Report } from "./report";
 import { Wave } from "./art";
-const modes = [
-  "New analysis",
-  "Compare designs",
-  "Report history",
-  "How it works",
-];
-const icons = [ScanLine, Columns2, History, CircleHelp];
-const screens = [
-  ["Desktop", "1440 × 900"],
-  ["Tablet", "820 × 1180"],
-  ["Mobile", "390 × 844"],
-];
-const examples = ["Increase sign-ups", "Drive purchases", "Book more demos"];
 type Entry = { token: string; title: string; date: string; created?: number };
+type Brief = {
+  business: string;
+  audience: string;
+  objectives: string[];
+  draft: string;
+  keywords: string[];
+  location: string;
+};
+const sizes = ["Desktop", "Tablet", "Mobile"];
+const address = (s: string) =>
+  s.trim().includes("://") ? s.trim() : "https://" + s.trim();
+async function post(path: string, body: unknown) {
+  const res = await fetch("/api/" + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok)
+    throw Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "Check the public HTTPS addresses and required fields.",
+    );
+  return data;
+}
 export default function Home() {
-  const [mode, change] = useState(0),
-    [menu, toggle] = useState(false),
-    [devices, set] = useState(["Desktop"]),
+  const [url, setUrl] = useState(""),
+    [second, compare] = useState(""),
+    [dual, pair] = useState(false);
+  const [brief, setBrief] = useState<Brief | null>(null),
     [goal, edit] = useState(""),
+    [custom, write] = useState(false);
+  const [devices, set] = useState(sizes),
+    [peers, add] = useState(""),
+    [discover, search] = useState(true);
+  const [dialog, open] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [report, show] = useState<Report | null>(null),
@@ -70,42 +82,47 @@ export default function Home() {
         .finally(() => wait(false));
     }
   }, []);
-  function go(i: number) {
-    change(i);
-    toggle(false);
+
+  function home() {
     show(null);
+    setBrief(null);
+    pair(false);
+    setUrl("");
+    compare("");
+    add("");
+    set(sizes);
     warn("");
+    open("");
     window.history.replaceState(null, "", "/");
     window.scrollTo(0, 0);
   }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const urls = data
-      .getAll("url")
-      .map((u) => String(u).trim())
-      .map((u) => (u.includes("://") ? u : "https://" + u));
+    const urls = dual ? [address(url), address(second)] : [address(url)];
     wait(true);
     warn("");
     try {
-      const res = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          urls,
-          devices,
-          business: data.get("business"),
-          audience: data.get("audience"),
-          objective: goal,
-        }),
+      if (!brief) {
+        const suggestion: Brief = await post("inspect", { url: urls[0] });
+        setBrief(suggestion);
+        edit(suggestion.objectives[0]);
+        write(false);
+        window.scrollTo(0, 0);
+        return;
+      }
+      const result = await post("analyze", {
+        urls,
+        devices,
+        business: brief.business,
+        audience: brief.audience,
+        objective: goal,
+        draft: brief.draft,
+        competitors: peers
+          .split(",")
+          .filter((s) => s.trim())
+          .map(address),
+        discover,
       });
-      const result = await res.json();
-      if (!res.ok)
-        throw Error(
-          typeof result.detail === "string"
-            ? result.detail
-            : "Check your fields and use public HTTPS URLs.",
-        );
       show(result);
       window.history.replaceState(null, "", "/?report=" + result.token);
       const entries = [
@@ -126,258 +143,330 @@ export default function Home() {
       warn(
         e instanceof Error && !(e instanceof SyntaxError)
           ? e.message
-          : "Analysis server unavailable. Please retry.",
+          : "The analysis server is unavailable. Please retry.",
       );
     } finally {
       wait(false);
     }
   }
-  const title = report ? "Report" : modes[mode];
+  const screen = report ? "Report" : brief ? "Context" : "Website";
   return (
     <MotionConfig reducedMotion="user">
-      <div className="shell">
-        {menu && (
-          <button
-            className="shade"
-            aria-label="Close menu"
-            onClick={() => toggle(false)}
-          />
-        )}
-        <aside className={menu ? "open" : ""}>
-          <div className="brand">
+      <div className={"studio " + screen}>
+        <div className="mast">
+          <button className="brand" disabled={busy} onClick={home}>
             <span className="logo">
               <Focus />
             </span>
             AttentionMap <em>AI</em>
+          </button>
+          <div className="flex items-center gap-3">
+            {report && (
+              <button disabled={busy} onClick={home}>
+                <Plus />
+                New analysis
+              </button>
+            )}
             <button
-              className="mobile"
-              onClick={() => toggle(false)}
-              aria-label="Close navigation"
+              disabled={busy}
+              aria-label="Report history"
+              onClick={() => open("Report history")}
             >
-              <X />
+              <History />
+              <span>History</span>
+            </button>
+            <button
+              disabled={busy}
+              aria-label="How it works"
+              onClick={() => open("How it works")}
+            >
+              <CircleHelp />
             </button>
           </div>
-          <nav>
-            <small>Workspace</small>
-            {modes.map((label, i) => {
-              const Icon = icons[i];
-              return (
-                <button
-                  key={label}
-                  disabled={busy}
-                  className={!report && mode === i ? "active" : ""}
-                  onClick={() => go(i)}
-                >
-                  <Icon />
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
-          <footer>
-            <ShieldCheck />
-            <div>
-              Local inference<span>No external AI services</span>
-            </div>
-          </footer>
-        </aside>
-        <main>
-          <header>
-            <button
-              className="mobile"
-              aria-label="Open navigation"
-              onClick={() => toggle(true)}
+        </div>
+        {dialog && (
+          <div className="veil" onClick={() => open("")}>
+            <div
+              className="panel sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-label={dialog}
+              onClick={(e) => e.stopPropagation()}
             >
-              <Menu />
-            </button>
-            Workspace
-            <ChevronRight />
-            <b>{title}</b>
-            <span className="badge">
-              <i /> Local AI
-            </span>
-          </header>
-          <motion.section
-            key={title}
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            {report ? (
-              <Results report={report} />
-            ) : (
-              <>
-                <h1>{title}</h1>
-                {mode < 2 ? (
-                  <>
-                    <p className="subtitle">
-                      {mode
-                        ? "Analyze two websites against the same audience and objective."
-                        : "See what draws attention and how it aligns with your goals."}
-                    </p>
-                    <form onSubmit={submit}>
-                      <fieldset disabled={busy} className="panel details">
-                        <h2>
-                          <Globe2 />
-                          Website details
-                        </h2>
-                        {Array.from({ length: mode + 1 }, (_, i) => (
-                          <label key={i}>
-                            Website URL{mode ? " " + (i ? "B" : "A") : ""}
-                            <div className="url">
-                              <Link2 />
-                              <input
-                                name="url"
-                                required
-                                maxLength={2048}
-                                placeholder={
-                                  i
-                                    ? "https://alternative.com"
-                                    : "https://example.com"
-                                }
-                              />
-                            </div>
-                          </label>
-                        ))}
-                        <label>
-                          Business description
-                          <textarea
-                            name="business"
-                            required
-                            minLength={2}
-                            maxLength={500}
-                            placeholder="What does your business do? What do you offer?"
-                          />
-                        </label>
-                        <label>
-                          Target audience
-                          <input
-                            name="audience"
-                            required
-                            minLength={2}
-                            maxLength={250}
-                            placeholder="e.g. Founders and product designers"
-                          />
-                        </label>
-                        <label>
-                          Primary objective
-                          <input
-                            name="objective"
-                            required
-                            minLength={2}
-                            maxLength={250}
-                            value={goal}
-                            onChange={(e) => edit(e.target.value)}
-                            placeholder="What should visitors do?"
-                          />
-                        </label>
-                        <div className="chips">
-                          {examples.map((x) => (
-                            <button
-                              key={x}
-                              type="button"
-                              aria-pressed={goal === x}
-                              onClick={() => edit(x)}
-                            >
-                              {x}
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                      <div className="right">
-                        <fieldset disabled={busy} className="panel options">
-                          <Wave />
-                          <h2>
-                            <SlidersHorizontal />
-                            Device selection
-                          </h2>
-                          <p>Choose one or more screen sizes.</p>
-                          {screens.map(([device, dims], i) => {
-                            const Icon = [Monitor, Tablet, Smartphone][i],
-                              on = devices.includes(device);
-                            return (
-                              <button
-                                type="button"
-                                className="device"
-                                key={device}
-                                aria-pressed={on}
-                                onClick={() =>
-                                  set(
-                                    on
-                                      ? devices.filter((d) => d !== device)
-                                      : [...devices, device],
-                                  )
-                                }
-                              >
-                                <Icon />
-                                <span>
-                                  {device}
-                                  <small>{dims}</small>
-                                </span>
-                                <i>{on && <Check />}</i>
-                              </button>
-                            );
-                          })}
-                        </fieldset>
-                        <button
-                          type="submit"
-                          className="primary"
-                          disabled={!devices.length || busy}
-                        >
-                          {busy ? (
-                            <>
-                              <LoaderCircle className="animate-spin" />
-                              Analyzing…
-                            </>
-                          ) : (
-                            <>
-                              {mode ? "Compare designs" : "Run analysis"}
-                              <ArrowRight />
-                            </>
-                          )}
-                        </button>
-                        <small className="helper">
-                          {busy
-                            ? "Scrolling and analyzing the full page…"
-                            : devices.length
-                              ? "Public HTTPS only · Full page · Saved for 30 days"
-                              : "Select at least one device"}
-                        </small>
-                      </div>
-                    </form>
-                  </>
-                ) : mode === 2 ? (
-                  <>
-                    <p className="subtitle">
-                      Reports created in this browser stay available for 30
-                      days.
-                    </p>
-                    {history.length ? (
-                      history.map((h) => (
-                        <a
-                          key={h.token}
-                          className="panel entry"
-                          href={"/?report=" + h.token}
-                        >
-                          {h.title}
-                          <small>{h.date}</small>
-                          <ExternalLink />
-                        </a>
-                      ))
-                    ) : (
-                      <div className="panel">
-                        No analyses yet. Run an analysis to save your first
-                        report.
-                      </div>
-                    )}
-                  </>
+              <button
+                className="float-right"
+                aria-label="Close"
+                onClick={() => open("")}
+              >
+                <X />
+              </button>
+              <h2>{dialog}</h2>
+              {dialog === "Report history" ? (
+                history.length ? (
+                  history.map((h) => (
+                    <a
+                      key={h.token}
+                      className="entry"
+                      href={"/?report=" + h.token}
+                    >
+                      {h.title}
+                      <small>{h.date}</small>
+                      <ExternalLink />
+                    </a>
+                  ))
                 ) : (
-                  <Guide />
+                  <p>Reports you generate here will appear for 30 days.</p>
+                )
+              ) : (
+                <Guide />
+              )}
+            </div>
+          </div>
+        )}
+        <motion.div
+          key={screen}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="screen"
+        >
+          {report ? (
+            <Results
+              report={report}
+              revise={
+                brief
+                  ? () => {
+                      show(null);
+                      window.history.replaceState(null, "", "/");
+                      window.scrollTo(0, 0);
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <form onSubmit={submit} className="flow">
+              <fieldset disabled={busy}>
+                {!brief ? (
+                  <div className="intro">
+                    <div className="kicker">
+                      <i />
+                      Visual attention & SEO
+                    </div>
+                    <h1>
+                      See what <em>stands out.</em>
+                    </h1>
+                    <p>
+                      Explore where attention lands and how your website
+                      performs in search.
+                    </p>
+                    <div className="searchbox">
+                      <Globe2 />
+                      <input
+                        name="url"
+                        required
+                        aria-label="Website URL"
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        maxLength={2048}
+                        placeholder="Enter your website URL"
+                        autoCapitalize="off"
+                        spellCheck={false}
+                      />
+                      <button type="submit" className="primary">
+                        {busy ? (
+                          <>
+                            <LoaderCircle className="animate-spin" />
+                            Analyzing…
+                          </>
+                        ) : (
+                          <>
+                            Analyze Website
+                            <ArrowRight />
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    {dual && (
+                      <input
+                        className="second"
+                        required
+                        name="url"
+                        aria-label="Comparison URL"
+                        placeholder="Second website URL"
+                        value={second}
+                        onChange={(e) => compare(e.target.value)}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className="compare"
+                      onClick={() => pair(!dual)}
+                    >
+                      <Columns2 />
+                      {dual ? "Use one website" : "Compare designs"}
+                    </button>
+                    {busy && (
+                      <p aria-live="polite">
+                        Reading the full page and identifying its audience…
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="context">
+                    <button
+                      type="button"
+                      className="back"
+                      onClick={() => {
+                        setBrief(null);
+                        warn("");
+                      }}
+                    >
+                      <ArrowLeft />
+                      Back
+                    </button>
+                    <h1>
+                      Refine the <em>brief.</em>
+                    </h1>
+                    <p>
+                      Review the suggestions from {url} before generating your
+                      report.
+                    </p>
+                    <label>
+                      Business Description
+                      <textarea
+                        name="business"
+                        required
+                        minLength={2}
+                        maxLength={500}
+                        value={brief.business}
+                        onChange={(e) =>
+                          setBrief({ ...brief, business: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Target Audience
+                      <input
+                        required
+                        name="audience"
+                        minLength={2}
+                        maxLength={250}
+                        value={brief.audience}
+                        onChange={(e) =>
+                          setBrief({ ...brief, audience: e.target.value })
+                        }
+                      />
+                    </label>
+                    <div className="field">Primary Objective</div>
+                    <div className="chips">
+                      {brief.objectives.map((o) => (
+                        <button
+                          type="button"
+                          key={o}
+                          aria-pressed={!custom && goal === o}
+                          onClick={() => {
+                            edit(o);
+                            write(false);
+                          }}
+                        >
+                          {o}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        aria-pressed={custom}
+                        onClick={() => {
+                          write(true);
+                          edit("");
+                        }}
+                      >
+                        + Custom objective
+                      </button>
+                    </div>
+                    {custom && (
+                      <input
+                        name="objective"
+                        aria-label="Custom objective"
+                        required
+                        minLength={2}
+                        maxLength={250}
+                        value={goal}
+                        onChange={(e) => edit(e.target.value)}
+                        placeholder="What should a visitor do?"
+                      />
+                    )}
+                    <div className="field">Screen sizes</div>
+                    <div className="chips">
+                      {sizes.map((d) => (
+                        <button
+                          type="button"
+                          key={d}
+                          aria-pressed={devices.includes(d)}
+                          onClick={() =>
+                            set(
+                              devices.includes(d)
+                                ? devices.filter((x) => x !== d)
+                                : [...devices, d],
+                            )
+                          }
+                        >
+                          {devices.includes(d) && <Check />}
+                          {d}
+                        </button>
+                      ))}
+                    </div>
+                    <label>
+                      Competitor URLs <small>Optional · up to three</small>
+                      <input
+                        aria-label="Competitor URLs"
+                        placeholder="Separate public URLs with commas"
+                        value={peers}
+                        onChange={(e) => add(e.target.value)}
+                      />
+                    </label>
+                    <label className="discovery">
+                      <input
+                        type="checkbox"
+                        checked={discover}
+                        onChange={(e) => search(e.target.checked)}
+                      />
+                      Find competitors via DuckDuckGo using public page terms
+                      and region
+                    </label>
+                    <button
+                      className="primary"
+                      type="submit"
+                      disabled={!devices.length || busy}
+                    >
+                      {busy ? (
+                        <>
+                          <LoaderCircle className="animate-spin" />
+                          Generating report…
+                        </>
+                      ) : (
+                        <>
+                          Generate Report
+                          <ArrowRight />
+                        </>
+                      )}
+                    </button>
+                    <small>
+                      {busy
+                        ? "Capturing selected screens and checking comparison pages. This can take several minutes."
+                        : "Report links expire after 30 days. Anyone with the link can view the report."}
+                    </small>
+                  </div>
                 )}
-              </>
-            )}
-            {error && <p role="alert">{error}</p>}
-          </motion.section>
-        </main>
+                {error && <p role="alert">{error}</p>}
+              </fieldset>
+            </form>
+          )}
+        </motion.div>
+        {screen === "Website" && (
+          <div className="horizon">
+            <Wave />
+          </div>
+        )}
       </div>
     </MotionConfig>
   );

@@ -18,6 +18,18 @@ npm run build
 
 Open [the workspace](http://127.0.0.1:3100). Stop with Ctrl+C. The launcher starts a local development PostgreSQL cluster in `data/db` on port 55432 unless DATABASE_URL is set. Keep the adjacent password file private. For hot reload, start `node dev-db.mjs`, `.venv/bin/python -m uvicorn api.main:app --no-access-log` and `npm run dev` in separate terminals.
 
+## Three-screen workflow
+
+1. **Analyze Website** captures the full desktop page. Use Compare designs for a second URL. The local worker caches at most three drafts for 15 minutes so generating the report can reuse the first capture.
+2. **Refine the brief** reviews editable suggestions extracted from metadata and page text. MiniLM ranks candidate descriptions, audience phrases and action labels. Inferred audiences are suggestions. Select an objective or enter a custom one, choose devices and optionally add up to three comma-separated HTTPS competitor URLs.
+3. **Generate Report** opens independently scrollable findings and previews. Select a map, toggle the original first-screen prediction or full-page blend, and use zoom and opacity controls. In comparisons both previews remain available while the A/B switch changes the findings. History and share links also support older reports, which require rerunning for new metrics.
+
+## SEO and competitor evidence
+
+- The score is a transparent on-page checklist out of 100. Expand Audit details for weights and observed checks. It covers rendered metadata, headings, indexing directives, language, mobile viewport, image alternatives, internal links, text depth, sentence length and title relevance. These heuristics do not measure backlinks, Core Web Vitals or actual search traffic. Ranking readiness is strong from 85, moderate from 65, otherwise needs work. A detected noindex directive overrides readiness.
+- Optional discovery sends public page terms, inferred category and available region to DuckDuckGo HTML search. Edited brief text stays on the host. Disable discovery to use manual URLs only. Local embeddings compare business and audience fit with the candidates, then check term overlap and region signals from metadata or country domains. Only successfully inspected pages appear. Search matches are potential competitors, and missing terms are prompts to investigate.
+- An observed position is the exact URL's one-based place in the returned DuckDuckGo result links for the displayed query and UTC date. Results vary by time and network location. No position is inferred from SEO points. Blocked searches or absent matches leave readiness visible. The comparison uses the first selected capture and the same audit rules, with the subject's terms for relevance. There is no external AI inference.
+
 ## Models and interpretation
 
 - The visual CNN consumes a 48×48 grid of color, contrast, edges and position. Training uses pixelwise cross-entropy on normalized three-second maps from [UEyes, Jiang et al., CHI 2023](https://zenodo.org/records/8010312). The first 320 screenshot names in archive order were shuffled with seed 42 and split 80/20. This subset is not a representative industry benchmark.
@@ -37,7 +49,7 @@ Training is optional. Use a fresh data directory for a different subset. The dow
 .venv/bin/python -m api.train
 ```
 
-With the stack running, execute `.venv/bin/python -m pytest -q` and `.venv/bin/python tests/browser.py`. Run `.venv/bin/python tests/full_browser.py` for three-device scroll, zoom, map alignment and footer checks on Boost Brands, or set LONG_URL to another multi-screen public page. Integration checks also use example.com and example.org and create reports in the configured database. Browser screenshots go to the ignored data directory. Use a test database.
+With the stack running, execute `.venv/bin/python -m pytest -q` and `.venv/bin/python tests/browser.py`. Run `.venv/bin/python tests/full_browser.py` for three-device scroll, zoom, map alignment and footer checks on Boost Brands, or set LONG_URL to another multi-screen public page. Integration checks also use example.com, example.net and example.org and create reports in the configured database. Browser screenshots go to the ignored data directory. Use a test database.
 
 ## Private deployment
 

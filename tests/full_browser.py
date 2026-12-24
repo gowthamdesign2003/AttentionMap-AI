@@ -12,16 +12,32 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     page.locator("input[name=url]").fill(
         os.getenv("LONG_URL", "https://www.boostbrands.co.uk/service/brand-evolution")
     )
+    page.screenshot(path="data/studio.png")
+    page.get_by_role("button", name="Analyze Website").click()
+    page.wait_for_selector("textarea", timeout=85000)
+    assert (
+        page.locator("textarea").input_value()
+        and page.locator("[name=audience]").input_value()
+    )
+    page.wait_for_timeout(500)
+    page.screenshot(path="data/brief.png", full_page=True)
+    page.get_by_text("+ Custom objective").click()
     page.locator("textarea").fill("Travel and tourism branding agency")
     page.locator("[name=audience]").fill("Travel brands")
     page.locator("[name=objective]").fill("Start a project")
-    for device in ["Tablet", "Mobile"]:
-        page.get_by_role("button", name=device).click()
+
     page.locator("button[type=submit]").click()
-    page.wait_for_selector(".result,p[role=alert]", timeout=210000)
+    page.wait_for_selector(".result,p[role=alert]", timeout=405000)
     assert not page.locator("p[role=alert]").count(), page.locator(
         "p[role=alert]"
     ).inner_text()
+    print("Report generated", flush=True)
+    page.wait_for_timeout(900)
+    page.screenshot(path="data/split.png")
+    assert page.locator(".inspector").evaluate(
+        "e=>Math.abs(e.clientWidth/innerWidth-.35)<.02 && e.scrollHeight>e.clientHeight"
+    )
+    assert page.locator(".scores").count()
     for device, width in [("Desktop", 1440), ("Tablet", 820), ("Mobile", 390)]:
         page.set_viewport_size({"width": width, "height": 960})
         page.get_by_role("button", name=device, exact=True).click()
@@ -29,8 +45,14 @@ with sync_playwright() as p, p.chromium.launch() as browser:
         assert bands.count() >= 2
         viewer = page.locator(".viewer")
         assert viewer.evaluate("e=>e.scrollHeight>e.clientHeight")
+        page.get_by_role("button", name="First impression", exact=True).click()
+        assert page.locator(".bands").count() == 0
+        assert page.locator(".capture").evaluate(
+            "e=>e.clientHeight<e.firstChild.clientHeight"
+        )
+        page.get_by_role("button", name="Full page", exact=True).click()
         for name in ("Desired attention", "Attention gap", "Predicted attention"):
-            page.get_by_role("button", name=name, exact=True).click()
+            page.locator(".maps").get_by_role("button", name=name, exact=True).click()
             page.locator(".capture img").last.evaluate("e=>e.decode()")
             assert viewer.evaluate(
                 """e=>{const [a,b]=e.querySelectorAll('img');return a.clientHeight===b.clientHeight&&a.clientWidth===b.clientWidth&&Math.abs(a.clientHeight-a.naturalHeight*a.clientWidth/a.naturalWidth)<12}"""

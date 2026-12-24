@@ -1,6 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Share2, Check, Minus, Plus, Scan } from "lucide-react";
 import { motion } from "framer-motion";
+import { Insights, type Audit } from "./insights";
 type Note = { text: string; action: string; deficit: number; box: number[] };
 type View = {
   device: string;
@@ -9,6 +10,9 @@ type View = {
   score: number;
   priority: string;
   maps: string[];
+  openingMaps?: string[];
+  peaks?: string[];
+  openingPeaks?: string[];
   notes: Note[];
   width?: number;
   height?: number;
@@ -18,110 +22,180 @@ type View = {
 export type Report = {
   token: string;
   objective: string;
-  sites: { url: string; views: View[] }[];
+  sites: { url: string; views: View[]; seo?: Audit }[];
 };
-export function Results({ report: r }: { report: Report }) {
+export function Results({
+  report: r,
+  revise,
+}: {
+  report: Report;
+  revise?: () => void;
+}) {
   const [index, select] = useState(0),
     [map, setMap] = useState(0),
     [opacity, adjust] = useState(74),
+    [opening, mode] = useState(false),
+    [siteIndex, activate] = useState(0),
+    [note, locate] = useState<Note | null>(null),
     [copied, copy] = useState(false);
 
   const names = ["Predicted attention", "Desired attention", "Attention gap"];
+  const site = r.sites[siteIndex],
+    v = site.views[index],
+    first = opening && !!v.openingMaps;
+  const maps = first ? v.openingMaps! : v.maps;
+  const current = maps[map] ? map : 0;
   return (
-    <>
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h1>
-          {r.sites.length === 2 ? "Design comparison" : "Attention report"}
-        </h1>
-        <button
-          className="secondary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(location.href);
-              copy(true);
-              setTimeout(() => copy(false), 2200);
-            } catch {
-              prompt("Copy report URL", location.href);
-            }
+    <div className="split">
+      <div
+        className="inspector"
+        role="region"
+        aria-label="Analysis findings"
+        tabIndex={0}
+      >
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h1>
+            {r.sites.length === 2 ? "Design comparison" : "Attention report"}
+          </h1>
+          <button
+            className="secondary"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(location.href);
+                copy(true);
+                setTimeout(() => copy(false), 2200);
+              } catch {
+                prompt("Copy report URL", location.href);
+              }
+            }}
+          >
+            {copied ? <Check /> : <Share2 />}
+            {copied ? "Link copied" : "Share report"}
+          </button>
+        </div>
+        <p className="subtitle">{r.objective}</p>
+        {revise && (
+          <button className="secondary" onClick={revise}>
+            Edit brief & competitors
+          </button>
+        )}
+        {r.sites.length > 1 && (
+          <div className="tabs pair">
+            {r.sites.map((item, i) => (
+              <button
+                key={i}
+                aria-pressed={siteIndex === i}
+                onClick={() => {
+                  activate(i);
+                  locate(null);
+                }}
+              >
+                {i ? "B" : "A"} · {new URL(item.url).hostname}
+              </button>
+            ))}
+          </div>
+        )}
+        <Insights
+          seo={site.seo}
+          url={site.url}
+          score={first ? v.firstImpression : v.score}
+          first={first}
+          peaks={first ? v.openingPeaks : v.peaks}
+          map={current}
+          choose={setMap}
+          names={names}
+          available={maps.length}
+          priority={v.priority}
+          notes={v.notes}
+          locate={(n) => {
+            mode(false);
+            locate({ ...n });
           }}
-        >
-          {copied ? <Check /> : <Share2 />}
-          {copied ? "Link copied" : "Share report"}
-        </button>
+        />
+        <small>
+          Anyone with the link can view this report for 30 days. Scores are
+          estimates and do not measure actual visits.
+        </small>
       </div>
-      <p className="subtitle">
-        {r.objective} · Anyone with the link can view this report for 30 days.
-      </p>
-      <div className="toolbar flex items-center justify-between gap-4 flex-wrap">
-        <div className="tabs">
-          {r.sites[0].views.map((v, i) => (
+      <div className="preview">
+        <div className="toolbar flex items-center justify-between gap-4 flex-wrap">
+          <div className="tabs">
+            {r.sites[0].views.map((v, i) => (
+              <button
+                key={i}
+                aria-pressed={index === i}
+                onClick={() => {
+                  select(i);
+                  locate(null);
+                }}
+              >
+                {v.device}
+              </button>
+            ))}
+          </div>
+          {v.openingMaps && (
+            <div className="tabs">
+              <button aria-pressed={!first} onClick={() => mode(false)}>
+                Full page
+              </button>
+              <button
+                aria-pressed={first}
+                onClick={() => {
+                  mode(true);
+                  locate(null);
+                }}
+              >
+                First impression
+              </button>
+            </div>
+          )}
+          <label className="flex items-center gap-3">
+            Overlay{" "}
+            <input
+              aria-label="Overlay opacity"
+              type="range"
+              value={opacity}
+              onChange={(e) => adjust(+e.target.value)}
+            />
+            {opacity}%
+          </label>
+        </div>
+        <div className="tabs maps">
+          {names.map((m, i) => (
             <button
               key={i}
-              aria-pressed={index === i}
-              onClick={() => select(i)}
+              disabled={!maps[i]}
+              aria-pressed={current === i}
+              onClick={() => setMap(i)}
             >
-              {v.device}
+              {m}
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-3">
-          Overlay{" "}
-          <input
-            aria-label="Overlay opacity"
-            type="range"
-            value={opacity}
-            onChange={(e) => adjust(+e.target.value)}
-          />
-          {opacity}%
-        </label>
+        <div className={r.sites.length === 2 ? "canvases twin" : "canvases"}>
+          {r.sites.map((entry, k) => {
+            const view = entry.views[index];
+            const isFirst = first && !!view.openingMaps;
+            const selected =
+              isFirst && !view.openingMaps?.[current] ? 0 : current;
+            return (
+              <Workspace
+                key={k + "-" + index + "-" + isFirst}
+                url={entry.url}
+                v={view}
+                map={selected}
+                label={names[selected]}
+                opacity={opacity}
+                first={isFirst}
+                note={siteIndex === k ? note : null}
+              />
+            );
+          })}
+        </div>
       </div>
-      <div className="tabs maps">
-        {names.map((m, i) => (
-          <button key={i} aria-pressed={map === i} onClick={() => setMap(i)}>
-            {m}
-          </button>
-        ))}
-      </div>
-      <p className="info">
-        {
-          [
-            r.sites[0].views[index].sections
-              ? "Each viewport is modeled independently, assuming it comes into view. The first impression uses only the opening screen."
-              : "Archived first-viewport estimate for the first three seconds.",
-            "Priority based on your brief, visible content and element roles.",
-            "Areas where desired attention exceeds the model estimate.",
-          ][map]
-        }{" "}
-        Red indicates higher intensity within each map.
-      </p>
-      <div
-        className="grid gap-5"
-        style={{
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))",
-        }}
-      >
-        {r.sites.map((site, k) => (
-          <Workspace
-            key={index + "-" + k}
-            url={site.url}
-            v={site.views[index]}
-            map={map}
-            label={names[map]}
-            opacity={opacity}
-          />
-        ))}
-      </div>
-      <p className="info">
-        Alignment measures the overlap of two normalized attention
-        distributions. Page alignment uses the entire map. Section scores
-        compare the distributions within each band. A dash means there is no
-        local target signal. Estimates are exploratory and do not measure actual
-        visits or conversions.
-      </p>
-    </>
+    </div>
   );
 }
-
 function percent(score?: number | null) {
   return score == null ? "—" : score + "%";
 }
@@ -131,12 +205,16 @@ function Workspace({
   map,
   label,
   opacity,
+  first,
+  note,
 }: {
   url: string;
   v: View;
   map: number;
   label: string;
   opacity: number;
+  first: boolean;
+  note: Note | null;
 }) {
   const frame = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLDivElement>(null);
@@ -144,6 +222,16 @@ function Workspace({
     [active, select] = useState(0),
     [focus, highlight] = useState<Note | null>(null);
   const b = focus?.box;
+  useEffect(() => {
+    if (!note || first) {
+      highlight(null);
+      return;
+    }
+    highlight(note);
+    jump(note.box[1] + note.box[3] / 2, note.box[0] + note.box[2] / 2, true);
+    frame.current?.scrollIntoView({ block: "nearest" });
+  }, [note, first]);
+  const height = first ? v.sections?.[0].height : v.height;
   function jump(y: number, x = 0, center = false) {
     const box = frame.current!,
       image = canvas.current!;
@@ -181,7 +269,7 @@ function Workspace({
   }
   return (
     <article className="panel result">
-      <div className="flex justify-between items-center gap-3">
+      <div className="preview-title flex justify-between items-center gap-3">
         <div className="min-w-0">
           <h2 className="truncate" title={url}>
             {url}
@@ -194,9 +282,13 @@ function Workspace({
           </small>
         </div>
         <div className="text-right shrink-0">
-          <strong>{percent(v.score)}</strong>
+          <strong>{percent(first ? v.firstImpression : v.score)}</strong>
           <small className="block">
-            {v.sections ? "Page alignment" : "Alignment"}
+            {first
+              ? "Opening alignment"
+              : v.sections
+                ? "Page alignment"
+                : "Alignment"}
           </small>
         </div>
       </div>
@@ -230,7 +322,7 @@ function Workspace({
           </button>
         </div>
       </div>
-      {v.sections && (
+      {!first && v.sections && (
         <div className="bands" aria-label="Section alignment">
           {v.sections.map((s, i) => (
             <button
@@ -256,10 +348,11 @@ function Workspace({
         onScroll={update}
       >
         <div
-          className="capture"
+          className={height && v.width ? "capture sized" : "capture"}
           ref={canvas}
           style={{
             width: zoom + "%",
+            aspectRatio: v.width && height ? v.width + "/" + height : undefined,
             maxWidth:
               v.device === "Mobile"
                 ? zoom * 3.9
@@ -279,7 +372,9 @@ function Workspace({
             initial={{ opacity: 0 }}
             animate={{ opacity: opacity / 100 }}
             alt={label}
-            src={"data:image/png;base64," + v.maps[map]}
+            src={
+              "data:image/png;base64," + (first ? v.openingMaps! : v.maps)[map]
+            }
           />
           {b && (
             <i
@@ -293,32 +388,12 @@ function Workspace({
           )}
         </div>
       </div>
-      <h2>Design priorities</h2>
-      <p className="info">Highest contextual priority · {v.priority}</p>
-      {v.notes.map((n, j) => (
-        <button
-          className="note"
-          key={j}
-          onMouseEnter={() => highlight(n)}
-          onMouseLeave={() => highlight(null)}
-          onFocus={() => highlight(n)}
-          onBlur={() => highlight(null)}
-          onClick={() => {
-            highlight(n);
-            jump(n.box[1] + n.box[3] / 2, n.box[0] + n.box[2] / 2, true);
-            frame.current?.scrollIntoView({ block: "nearest" });
-          }}
-        >
-          <b>{n.text}</b>
-          <span>
-            {n.action}. Estimated shortfall of {n.deficit} percentage points in
-            this region.
-          </span>
-        </button>
-      ))}
-      {!v.notes.length && (
-        <p>No shortfall found in the highest-priority regions.</p>
-      )}
+      <small>
+        {first
+          ? "Opening viewport only · unblended three-second prediction."
+          : "Overlapping predictions assume each section is viewed. Section scores compare attention within that band."}{" "}
+        Red marks higher intensity. A dash indicates no target signal.
+      </small>
     </article>
   );
 }
