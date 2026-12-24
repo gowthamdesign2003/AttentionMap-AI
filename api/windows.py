@@ -60,7 +60,7 @@ def predict(net, image, vh):
     return density(acc / total), first
 
 
-def opening_score(first, elements, priorities, fraction):
+def opening_goal(first, elements, priorities, fraction):
     """Exclude below-fold targets, including their Gaussian tails."""
     visible = []
     weights = []
@@ -73,7 +73,7 @@ def opening_score(first, elements, priorities, fraction):
             weights.append(weight)
     if not visible:
         return None
-    return alignment(first, goal(visible, weights, len(first), len(first)))
+    return goal(visible, weights, len(first), len(first))
 
 
 def summarize(pred, desired, height, vh):

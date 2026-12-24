@@ -6,8 +6,8 @@ import numpy as np
 import torch
 
 from .nlp import prioritize
-from .vision import N, model
-from .windows import alignment, goal, opening_score, predict, summarize
+from .vision import N, density, model
+from .windows import alignment, goal, opening_goal, predict, summarize
 
 
 @lru_cache
@@ -35,6 +35,14 @@ def overlay(a, aspect):
     return encode(np.dstack((rgb, np.uint8(np.sqrt(strength / 255) * 235))), ".png")
 
 
+def peak(values, height, vh):
+    if values.max() <= 0:
+        return "No shortfall"
+    y, x = np.unravel_index(values.argmax(), values.shape)
+    section = int((y + 0.5) * height / len(values) / vh) + 1
+    return f"Peak in section {section} · {round((x + 0.5) * 100 / N)}% from left"
+
+
 def analyze(device, shot, elements, vh, context):
     net, weights = load()
     img = cv2.imdecode(np.frombuffer(shot, np.uint8), 1)
@@ -45,6 +53,11 @@ def analyze(device, shot, elements, vh, context):
     desired = goal(elements, priorities, rows, rows * vh / height)
     sections = summarize(pred, desired, height, vh)
     gap = np.maximum(desired - pred, 0)
+    first = density(first)
+    target = opening_goal(first, elements, priorities, vh / height)
+    opening = (
+        [first] if target is None else [first, target, np.maximum(target - first, 0)]
+    )
     notes = []
     for i in priorities.argsort()[::-1][:6]:
         e = elements[i]
@@ -85,7 +98,10 @@ def analyze(device, shot, elements, vh, context):
         "device": device,
         "industry": industry,
         "score": alignment(pred, desired),
-        "firstImpression": opening_score(first, elements, priorities, vh / height),
+        "firstImpression": None if target is None else alignment(first, target),
+        "peaks": [peak(m, height, vh) for m in (pred, desired, gap)],
+        "openingPeaks": [peak(m, vh, vh) for m in opening],
+        "openingMaps": [overlay(m, vh / width) for m in opening],
         "width": width,
         "height": height,
         "sections": sections,

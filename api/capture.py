@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from playwright.async_api import async_playwright
 
 from .document import snapshot
+from .seo import EVIDENCE
 
 SIZES = {"Desktop": (1440, 900), "Tablet": (820, 1180), "Mobile": (390, 844)}
 
@@ -78,7 +79,7 @@ async def tunnel(reader, writer):
             remote.close()
 
 
-async def capture(url, devices):
+async def capture(url, devices, evidence=None):
     validate(url)
     proxy = await asyncio.start_server(tunnel, "127.0.0.1", 0)
     async with proxy, async_playwright() as pw:
@@ -141,6 +142,13 @@ async def capture(url, devices):
                 }:
                     raise ValueError("Site requires human verification")
                 results.append((device, *await snapshot(page)))
+                if evidence is not None:
+                    meta = await page.evaluate(EVIDENCE)
+                    validate(meta["url"])
+                    meta["noindex"] |= (
+                        "noindex" in response.headers.get("x-robots-tag", "").lower()
+                    )
+                    evidence.append(meta)
                 await page.context.close()
         finally:
             await browser.close()
