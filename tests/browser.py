@@ -27,27 +27,21 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     page.locator("[name=audience]").fill("Web developers")
     page.locator(".chips button").first.click()
     page.get_by_role("button", name="Tablet").click()
-    page.get_by_role("checkbox").uncheck()
-    page.get_by_label("Competitor URLs").fill("example.net")
+    assert page.get_by_label("Competitor URLs").count() == 0
     page.get_by_role("button", name="Generate Report").click()
-    page.wait_for_selector(".result,p[role=alert]", timeout=235000)
+    page.wait_for_selector(".result,p[role=alert]", timeout=410000)
     assert not page.locator("p[role=alert]").count(), page.locator(
         "p[role=alert]"
     ).inner_text()
-    assert (
-        page.locator(".peer a")
-        .first.get_attribute("href")
-        .startswith("https://example.net")
-    )
-    assert page.get_by_text("Ranking readiness", exact=False).count()
+    assert page.get_by_text("SearXNG", exact=False).count()
     page.locator(".maps").get_by_text("Attention gap", exact=True).click()
     page.get_by_text("Mobile", exact=True).click()
     page.locator(".pair button").last.click()
     page.wait_for_timeout(500)
     page.screenshot(path="data/compare.png", full_page=True)
     assert page.locator(".result").count() == 2
-    page.get_by_text("Edit brief & competitors").click()
-    assert page.get_by_label("Competitor URLs").input_value() == "example.net"
+    page.get_by_text("Edit brief").click()
+    assert page.locator("textarea").input_value() == "Information about example domains"
     page.set_viewport_size({"width": 390, "height": 844})
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     page.get_by_role("button", name="Report history").click()

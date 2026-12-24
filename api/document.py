@@ -80,7 +80,7 @@ def bounded(size):
     return size
 
 
-async def snapshot(page):
+async def snapshot(page, *, evidence_only=False):
     await dismiss(page)
     await page.evaluate("""()=>{
         document.documentElement.style.setProperty('scroll-behavior','auto','important')
@@ -114,6 +114,8 @@ async def snapshot(page):
         size = bounded(await page.evaluate(SIZE))
         if size[1] != height:
             continue
+        if evidence_only:
+            return None
         elements = await page.evaluate(EXTRACT, size[:2])
         shot = await page.screenshot(
             full_page=True, animations="disabled", scale="css", timeout=16000

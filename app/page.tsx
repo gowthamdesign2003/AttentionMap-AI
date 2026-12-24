@@ -51,9 +51,7 @@ export default function Home() {
   const [brief, setBrief] = useState<Brief | null>(null),
     [goal, edit] = useState(""),
     [custom, write] = useState(false);
-  const [devices, set] = useState(sizes),
-    [peers, add] = useState(""),
-    [discover, search] = useState(true);
+  const [devices, set] = useState(sizes);
   const [dialog, open] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
@@ -89,7 +87,6 @@ export default function Home() {
     pair(false);
     setUrl("");
     compare("");
-    add("");
     set(sizes);
     warn("");
     open("");
@@ -117,11 +114,6 @@ export default function Home() {
         audience: brief.audience,
         objective: goal,
         draft: brief.draft,
-        competitors: peers
-          .split(",")
-          .filter((s) => s.trim())
-          .map(address),
-        discover,
       });
       show(result);
       window.history.replaceState(null, "", "/?report=" + result.token);
@@ -415,24 +407,10 @@ export default function Home() {
                         </button>
                       ))}
                     </div>
-                    <label>
-                      Competitor URLs <small>Optional · up to three</small>
-                      <input
-                        aria-label="Competitor URLs"
-                        placeholder="Separate public URLs with commas"
-                        value={peers}
-                        onChange={(e) => add(e.target.value)}
-                      />
-                    </label>
-                    <label className="discovery">
-                      <input
-                        type="checkbox"
-                        checked={discover}
-                        onChange={(e) => search(e.target.checked)}
-                      />
-                      Find competitors via DuckDuckGo using public page terms
-                      and region
-                    </label>
+                    <p className="discovery">
+                      Competitor analysis runs automatically. Local SearXNG
+                      sends public page terms and location to search engines.
+                    </p>
                     <button
                       className="primary"
                       type="submit"

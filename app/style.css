@@ -574,19 +574,10 @@ h1 em {
 .context textarea:focus {
   border-color: #ba9de5;
 }
-.context label.discovery {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
+.context p.discovery {
+  margin: 18px 0 0;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 500;
-}
-.context input[type="checkbox"] {
-  width: 16px;
-  margin: 0;
-  accent-color: var(--mint);
 }
 .chips {
   gap: 8px;

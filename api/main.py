@@ -41,10 +41,8 @@ class Request(BaseModel):
     )
 
     draft: str | None = Field(default=None, max_length=60)
-    competitors: list[str] = Field(default_factory=list, max_length=3)
-    discover: bool = False
 
-    @field_validator("urls", "competitors")
+    @field_validator("urls")
     @classmethod
     def check(cls, urls):
         if any(len(s) > 2048 for s in urls):
@@ -136,7 +134,17 @@ async def inspect_page(payload: Input):
 
 
 @app.post("/api/analyze")
-async def run(payload: Request):
+async def run(payload: Request | Input):
+    if isinstance(payload, Input):
+        auto = await inspect_page(payload)
+        payload = Request(
+            urls=[payload.url],
+            draft=auto["draft"],
+            business=auto["business"],
+            audience=auto["audience"],
+            objective=auto["objectives"][0],
+            devices=["Desktop", "Tablet", "Mobile"],
+        )
     if lock.locked():
         raise HTTPException(429, "Another analysis is running. Please retry shortly.")
     async with lock:
@@ -168,8 +176,6 @@ async def run(payload: Request):
                         meta[0],
                         payload,
                         results[0]["industry"],
-                        payload.competitors,
-                        payload.discover,
                     )
                 else:
                     seo = audit(meta[0], keywords(meta[0])[:6])

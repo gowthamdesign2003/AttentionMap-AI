@@ -79,7 +79,7 @@ async def tunnel(reader, writer):
             remote.close()
 
 
-async def capture(url, devices, evidence=None):
+async def capture(url, devices, evidence=None, *, evidence_only=False):
     validate(url)
     proxy = await asyncio.start_server(tunnel, "127.0.0.1", 0)
     async with proxy, async_playwright() as pw:
@@ -141,7 +141,9 @@ async def capture(url, devices, evidence=None):
                     "verify you are human",
                 }:
                     raise ValueError("Site requires human verification")
-                results.append((device, *await snapshot(page)))
+                snap = await snapshot(page, evidence_only=evidence_only)
+                if snap is not None:
+                    results.append((device, *snap))
                 if evidence is not None:
                     meta = await page.evaluate(EVIDENCE)
                     validate(meta["url"])

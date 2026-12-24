@@ -76,7 +76,7 @@ export function Results({
         <p className="subtitle">{r.objective}</p>
         {revise && (
           <button className="secondary" onClick={revise}>
-            Edit brief & competitors
+            Edit brief
           </button>
         )}
         {r.sites.length > 1 && (

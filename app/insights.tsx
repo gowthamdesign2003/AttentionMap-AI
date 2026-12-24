@@ -22,7 +22,14 @@ export type Audit = {
   location: string;
   peers?: Audit[];
   gaps?: string[];
-  manual?: boolean;
+  provider?: string;
+  queries?: string[];
+  attempts?: number;
+  services?: string[];
+  warnings?: string[];
+  engine?: string;
+  rankQuery?: string;
+  recommendations?: { priority: string; text: string }[];
   position?: number;
   query?: string;
   searched?: string;
@@ -31,7 +38,10 @@ export type Audit = {
 };
 function Rank({ a }: { a: Audit }) {
   return a.position ? (
-    <span>#{a.position} · DuckDuckGo results</span>
+    <span>
+      #{a.position} · {a.engine || "DuckDuckGo"} results
+      {a.rankQuery && <> for “{a.rankQuery}”</>}
+    </span>
   ) : (
     <span>Ranking readiness · {a.readiness}</span>
   );
@@ -74,7 +84,7 @@ function Peer({ a, base }: { a: Audit; base: Audit }) {
       </a>
       <b>{a.score}/100</b>
       <p>
-        {a.manual ? "Added manually" : "Search match"}
+        {base.provider ? "Search match" : "Comparison page"}
         {a.location ? " · " + a.location : ""} · <Rank a={a} />
       </p>
       <p>Shared keywords · {a.matched.join(", ") || "None"}</p>
@@ -132,7 +142,17 @@ export function Insights({
         <div className="blockinfo">
           <h2>SEO Ranking</h2>
           <Rank a={a} />
-          {a.query ? (
+          {a.provider ? (
+            <p>
+              {a.provider} · {a.searched} UTC
+              <br />
+              {!a.sourceAvailable
+                ? "No search evidence available."
+                : !a.position
+                  ? "No verified engine position for this URL."
+                  : ""}
+            </p>
+          ) : a.query ? (
             <p>
               <a
                 target="_blank"
@@ -226,6 +246,30 @@ export function Insights({
       </div>
       <div className="blockinfo">
         <h2>Competitor Analysis</h2>
+        {a?.provider && (
+          <>
+            <p>
+              {a.peers?.length || 0} verified matches · {a.provider} ·{" "}
+              {a.attempts} search requests
+            </p>
+            {a.services?.length ? (
+              <p>Services and topics · {a.services.join(", ")}</p>
+            ) : null}
+            {a.queries?.map((q) => (
+              <p key={q}>Query · “{q}”</p>
+            ))}
+            {a.warnings?.map((w) => (
+              <p key={w} className="warning">
+                {w}
+              </p>
+            ))}
+            {a.recommendations?.map((f) => (
+              <p key={f.text}>
+                <b className={f.priority}>{f.priority}</b> {f.text}
+              </p>
+            ))}
+          </>
+        )}
         {a?.peers?.length ? (
           <>
             <p>
@@ -236,13 +280,10 @@ export function Insights({
             ))}
           </>
         ) : (
-          <p>
-            No verified comparison pages available. Add public URLs in the
-            brief.
-          </p>
+          <p>No verified comparison pages available.</p>
         )}
         {a?.failed?.map((u) => (
-          <p key={u}>Could not verify a distinct page at {u}.</p>
+          <p key={u}>Could not verify {u}.</p>
         ))}
       </div>
     </>

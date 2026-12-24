@@ -41,56 +41,86 @@ def test_audit():
 
 
 def test_observation():
-    results = competitors.Results()
-    results.feed(
-        '<a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.org%2F">Example</a>'
-    )
-    assert competitors.rank("https://example.org/", results.items) == 1
-    assert competitors.rank("https://example.org/pricing", results.items) is None
-
-
-def test_no_results(monkeypatch):
-    async def empty(q):
-        return []
-
-    monkeypatch.setattr(competitors, "search", empty)
-    result = asyncio.run(
-        competitors.research(page(), SimpleNamespace(), "Education", [], True)
-    )
-    assert result["peers"] == [] and result["position"] is None
+    rows = [
+        {
+            "url": "https://example.org/",
+            "engines": ["bing"],
+            "positions": [4],
+            "query": "photography london",
+        }
+    ]
+    assert competitors.observation("https://example.org/", rows)["position"] == 4
+    assert not competitors.observation("https://example.org/pricing", rows)
+    rows[0]["engines"].append("duckduckgo")
+    assert not competitors.observation("https://example.org/", rows)
 
 
 def test_invalid_competitor():
     c = TestClient(app)
-    assert c.post("/api/inspect", json={"url": "https://127.0.0.1"}).status_code == 422
     assert (
         c.post(
             "/api/analyze",
-            json={
-                "urls": ["https://example.org"],
-                "competitors": ["https://localhost"],
-                "business": "Travel",
-                "audience": "tourists",
-                "objective": "Book",
-                "devices": ["Desktop"],
-            },
+            json={"url": "https://example.com", "competitors": ["https://example.org"]},
         ).status_code
         == 422
     )
+    assert c.post("/api/analyze", json={"url": "https://127.0.0.1"}).status_code == 422
 
 
-def test_manual_and_search(monkeypatch):
-    async def search(query):
-        return [
-            ("https://example.com/", "Photography courses"),
-            ("https://example.org/", "Photography courses for beginners"),
-        ]
+def test_unavailable(monkeypatch):
+    import httpx
 
-    async def capture(url, devices, meta):
-        meta.append({**page(), "url": url, "body": "Lighting training and workshops"})
+    from api import discovery
 
+    async def down(query):
+        raise httpx.ConnectError("offline")
+
+    monkeypatch.setattr(discovery, "search", down)
+    result = asyncio.run(competitors.research(page(), SimpleNamespace(), "Education"))
+    assert result["attempts"] == 2 and "unreachable" in result["warnings"][0]
+    assert not result["peers"] and result["score"] == 82
+
+
+def test_discovery(monkeypatch):
+    from api import discovery
+
+    async def search(q):
+        return {
+            "results": [
+                {
+                    "url": "https://" + name + "/",
+                    "title": "Photography courses London",
+                    "content": "Beginner photography courses",
+                }
+                for name in (
+                    "example.com",
+                    "www.example.com",
+                    "example.org",
+                    "example.net",
+                    "example.co.uk",
+                    "a.example.org",
+                    "localhost",
+                    "example.fr",
+                    "example.ca",
+                    "example.de",
+                )
+            ],
+            "unresponsive_engines": [["bing", "timeout"]],
+        }
+
+    async def capture(url, devices, meta, *, evidence_only):
+        assert evidence_only and devices == ["Desktop"]
+        meta.append(
+            {
+                **page(),
+                "url": url,
+                "missing": 0,
+                "body": "Lighting training and workshops " * 8,
+            }
+        )
+
+    monkeypatch.setattr(discovery, "search", search)
     monkeypatch.setattr(competitors, "capture", capture)
-    monkeypatch.setattr(competitors, "search", search)
     result = asyncio.run(
         competitors.research(
             page(),
@@ -98,12 +128,67 @@ def test_manual_and_search(monkeypatch):
                 business="Photography courses", audience="Beginner photographers"
             ),
             "Education",
-            ["https://example.net/"],
-            True,
         )
     )
-    assert len(result["query"].split()) == len(set(result["query"].split()))
-    assert result["position"] == 1
-    assert len(result["peers"]) == 2
-    assert {p["position"] for p in result["peers"]} == {None, 2}
-    assert all(p["sameRegion"] and "workshops" in p["gaps"] for p in result["peers"])
+    assert result["sourceAvailable"] and result["warnings"] == ["bing: timeout"]
+    assert len(result["peers"]) == 5
+    assert len({discovery.host(p["url"]) for p in result["peers"]}) == 5
+    assert all(
+        p["sameRegion"] and "workshops" in p["gaps"] and p["score"] == 88
+        for p in result["peers"]
+    )
+    assert "5 of 5" in result["recommendations"][0]["text"]
+    assert all("example.com" not in p["url"] for p in result["peers"])
+
+
+def test_retry(monkeypatch):
+    from api import discovery
+
+    calls = []
+
+    async def search(q):
+        calls.append(q)
+        return {"results": [] if len(calls) % 2 else [{"url": "https://example.org/"}]}
+
+    monkeypatch.setattr(discovery, "search", search)
+    rows, warnings, count = asyncio.run(discovery.discover(["one", "two", "three"]))
+    assert count == 4 and not warnings and len(rows) == 2
+
+
+def test_domain_filters():
+    from api.discovery import eligible
+
+    assert not eligible("https://news.example.co.uk/", "Example", "example.co.uk")
+    assert not eligible(
+        "https://example.com/", "Top 10 photography companies", "others.com"
+    )
+    assert not eligible("https://127.0.0.1/", "Photography", "others.com")
+
+
+def test_empty_results_try_second_query(monkeypatch):
+    from api import discovery
+
+    async def empty(query):
+        return {"results": [], "unresponsive_engines": [["bing", "blocked"]]}
+
+    monkeypatch.setattr(discovery, "search", empty)
+    rows, warnings, count = asyncio.run(discovery.discover(["one", "two", "three"]))
+    assert count == 4 and not rows
+    assert warnings == [
+        "bing: blocked",
+        "SearXNG returned no web results after two attempts",
+    ]
+
+
+def test_exclude_editorial_results():
+    from api.discovery import eligible
+
+    for path in (
+        "travel-seo-trends-2026",
+        "marketing-resources/trending-seo",
+        "case-studies/travel",
+    ):
+        assert not eligible("https://example.org/" + path, "Travel SEO", "example.com")
+    assert eligible(
+        "https://example.org/travel-seo-services/", "Travel SEO", "example.com"
+    )

@@ -65,3 +65,17 @@ def test_request_limits():
         ).status_code
         == 403
     )
+
+
+def test_url_only_with_search_offline(monkeypatch):
+    from api import discovery
+
+    monkeypatch.setattr(discovery, "ENDPOINT", "http://127.0.0.1:1/search")
+    with TestClient(app) as client:
+        response = client.post("/api/analyze", json={"url": "https://example.com"})
+        assert response.status_code == 200, response.text[:200]
+        site = response.json()["sites"][0]
+        assert len(site["views"]) == 3
+        assert site["seo"]["attempts"] == 2
+        assert "unreachable" in site["seo"]["warnings"][0]
+        assert not site["seo"]["peers"]

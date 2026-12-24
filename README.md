@@ -11,24 +11,28 @@ npm ci
 uv venv --python 3.12
 uv pip install -r requirements.txt
 .venv/bin/python api/setup_encoder.py
+.venv/bin/python search/install.py
 .venv/bin/playwright install chromium --only-shell
 npm run build
 .venv/bin/python run.py
 ```
 
-Open [the workspace](http://127.0.0.1:3100). Stop with Ctrl+C. The launcher starts a local development PostgreSQL cluster in `data/db` on port 55432 unless DATABASE_URL is set. Keep the adjacent password file private. For hot reload, start `node dev-db.mjs`, `.venv/bin/python -m uvicorn api.main:app --no-access-log` and `npm run dev` in separate terminals.
+Open [the workspace](http://127.0.0.1:3100). Stop with Ctrl+C. The launcher starts a local development PostgreSQL cluster in `data/db` on port 55432 unless DATABASE_URL is set. Keep the adjacent password file private. The installer verifies the pinned SearXNG source archive and installs its dependencies separately in `data/search-env`. The launcher starts search on 127.0.0.1 port 8888. Keep that port private. For hot reload, start `data/search-env/bin/python search/serve.py`, `node dev-db.mjs`, `.venv/bin/python -m uvicorn api.main:app --no-access-log` and `npm run dev` in separate terminals.
 
 ## Three-screen workflow
 
 1. **Analyze Website** captures the full desktop page. Use Compare designs for a second URL. The local worker caches at most three drafts for 15 minutes so generating the report can reuse the first capture.
-2. **Refine the brief** reviews editable suggestions extracted from metadata and page text. MiniLM ranks candidate descriptions, audience phrases and action labels. Inferred audiences are suggestions. Select an objective or enter a custom one, choose devices and optionally add up to three comma-separated HTTPS competitor URLs.
+2. **Refine the brief** reviews editable suggestions extracted from metadata and page text. MiniLM ranks candidate descriptions, audience phrases and action labels. Inferred audiences are suggestions. Keep the defaults or edit the objective and devices. Only your own URL is required. Discovery runs automatically for the primary design.
 3. **Generate Report** opens independently scrollable findings and previews. Select a map, toggle the original first-screen prediction or full-page blend, and use zoom and opacity controls. In comparisons both previews remain available while the A/B switch changes the findings. History and share links also support older reports, which require rerunning for new metrics.
 
 ## SEO and competitor evidence
 
 - The score is a transparent on-page checklist out of 100. Expand Audit details for weights and observed checks. It covers rendered metadata, headings, indexing directives, language, mobile viewport, image alternatives, internal links, text depth, sentence length and title relevance. These heuristics do not measure backlinks, Core Web Vitals or actual search traffic. Ranking readiness is strong from 85, moderate from 65, otherwise needs work. A detected noindex directive overrides readiness.
-- Optional discovery sends public page terms, inferred category and available region to DuckDuckGo HTML search. Edited brief text stays on the host. Disable discovery to use manual URLs only. Local embeddings compare business and audience fit with the candidates, then check term overlap and region signals from metadata or country domains. Only successfully inspected pages appear. Search matches are potential competitors, and missing terms are prompts to investigate.
-- An observed position is the exact URL's one-based place in the returned DuckDuckGo result links for the displayed query and UTC date. Results vary by time and network location. No position is inferred from SEO points. Blocked searches or absent matches leave readiness visible. The comparison uses the first selected capture and the same audit rules, with the subject's terms for relevance. There is no external AI inference.
+- For a URL-only request, POST `{"url":"https://example.com"}` to `/api/analyze`. The API generates the brief and analyzes all three devices. The stored report includes search evidence under `sites[0].seo`.
+- spaCy extracts English noun phrases and locations. KeyBERT uses the local Sentence Transformers MiniLM encoder. SearXNG submits up to two queries based on category, public keywords, services and available region to DuckDuckGo, Bing and Brave. Search needs internet access. Edited brief text stays local.
+- Cosine similarity to the page, business and audience narrows results to nine distinct candidate domains. Playwright checks public HTTPS pages two at a time (26 seconds each, 108 seconds total). Final relevance weights semantic similarity at 80%, shared keywords at 14% and matching region at 6%. Each of the top five qualifying pages receives the same audit as the subject. Matches are potential competitors. Check suggested topic gaps before using them.
+- Each query gets at most two attempts of 11 seconds each. An unreachable service stops discovery after two attempts. Reports show engine errors, unverified domains and shortfalls below three matches. Primary analysis remains available. If local search is missing, run the installer above and restart the launcher.
+- Positions require an exact URL with one engine and one source position in SearXNG. Readiness appears otherwise. Rankings depend on the query, date and network location. Relevance order and SEO scores never determine search positions.
 
 ## Models and interpretation
 
@@ -49,7 +53,7 @@ Training is optional. Use a fresh data directory for a different subset. The dow
 .venv/bin/python -m api.train
 ```
 
-With the stack running, execute `.venv/bin/python -m pytest -q` and `.venv/bin/python tests/browser.py`. Run `.venv/bin/python tests/full_browser.py` for three-device scroll, zoom, map alignment and footer checks on Boost Brands, or set LONG_URL to another multi-screen public page. Integration checks also use example.com, example.net and example.org and create reports in the configured database. Browser screenshots go to the ignored data directory. Use a test database.
+With the stack running, execute `.venv/bin/python -m pytest -q` and `.venv/bin/python tests/browser.py`. Run `.venv/bin/python tests/full_browser.py` for URL-only discovery, three-device scroll, zoom, map alignment and footer checks on Boost Brands, or set LONG_URL to another multi-screen public page. Integration checks also use example.com and example.org and create reports in the configured database. Browser screenshots go to the ignored data directory. Use a test database.
 
 ## Private deployment
 

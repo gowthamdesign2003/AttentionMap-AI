@@ -21,17 +21,15 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     )
     page.wait_for_timeout(500)
     page.screenshot(path="data/brief.png", full_page=True)
-    page.get_by_text("+ Custom objective").click()
-    page.locator("textarea").fill("Travel and tourism branding agency")
-    page.locator("[name=audience]").fill("Travel brands")
-    page.locator("[name=objective]").fill("Start a project")
-
+    assert page.get_by_label("Competitor URLs").count() == 0
     page.locator("button[type=submit]").click()
     page.wait_for_selector(".result,p[role=alert]", timeout=405000)
     assert not page.locator("p[role=alert]").count(), page.locator(
         "p[role=alert]"
     ).inner_text()
-    print("Report generated", flush=True)
+    print("Report generated", page.url, page.locator(".peer").count(), flush=True)
+    assert page.get_by_text("SearXNG", exact=False).count()
+    assert page.locator(".peer").count() <= 5
     page.wait_for_timeout(900)
     page.screenshot(path="data/split.png")
     assert page.locator(".inspector").evaluate(
