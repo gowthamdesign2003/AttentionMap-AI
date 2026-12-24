@@ -29,7 +29,18 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     ).inner_text()
     print("Report generated", page.url, page.locator(".peer").count(), flush=True)
     assert page.get_by_text("SearXNG", exact=False).count()
-    assert page.locator(".peer").count() <= 5
+    peers = page.locator(".peer")
+    assert int(os.getenv("MIN_COMPETITORS", "0")) <= peers.count() <= 5
+    for peer in peers.all():
+        assert peer.locator("a").get_attribute("href").startswith("https://")
+        assert "Relevance" in peer.inner_text() and "Content gaps" in peer.inner_text()
+        assert peer.locator(".monogram,img").count() == 1
+        if peer.locator("img").count():
+            assert peer.locator("img").evaluate("e=>e.naturalWidth===32")
+    if peers.count():
+        peers.first.scroll_into_view_if_needed()
+        page.screenshot(path="data/competitor-report.png")
+        page.locator(".inspector").evaluate("e=>e.scrollTop=0")
     page.wait_for_timeout(900)
     page.screenshot(path="data/split.png")
     assert page.locator(".inspector").evaluate(
@@ -65,7 +76,20 @@ with sync_playwright() as p, p.chromium.launch() as browser:
         assert page.locator(".capture").evaluate("e=>e.clientWidth") > before
         page.get_by_label("Reset zoom").click()
         bands.last.click()
-        assert viewer.evaluate("e=>e.scrollHeight-e.scrollTop-e.clientHeight<2")
+        start, end = map(
+            int, bands.last.get_attribute("title").split(" ")[0].split("–")
+        )
+        metrics = viewer.evaluate(
+            "e=>[e.scrollTop,e.scrollHeight,e.clientHeight,e.firstChild.clientHeight]"
+        )
+        top, total, visible, rendered = metrics
+        assert abs(top - min(start / end * rendered, total - visible)) < 2
+        # On narrow screens the final band can exceed the available viewer height.
+        viewer.focus()
+        viewer.press("End")
+        page.wait_for_function(
+            "()=>{const e=document.querySelector('.viewer');return e.scrollHeight-e.scrollTop-e.clientHeight<2}"
+        )
         page.screenshot(path=f"data/footer-{device}.png")
         bands.first.click()
         assert viewer.evaluate("e=>e.scrollTop===0")

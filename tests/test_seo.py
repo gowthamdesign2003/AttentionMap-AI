@@ -277,6 +277,7 @@ def test_service_and_geographic_fit(monkeypatch):
     provider = {
         **page(),
         "url": "https://example.net/",
+        "name": "Study Visa Consultants | Example",
         "title": "Study Abroad Consultants",
         "location": "India",
     }
@@ -294,6 +295,7 @@ def test_service_and_geographic_fit(monkeypatch):
         None,
         [],
     )
+    assert peers[0]["name"] == "Example"
     assert [p["url"] for p in peers] == [provider["url"], other["url"]]
     assert peers[0]["relevance"] > peers[1]["relevance"]
 

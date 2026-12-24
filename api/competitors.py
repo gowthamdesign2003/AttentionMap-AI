@@ -144,6 +144,10 @@ def compare(site, pages, details, brief, items):
         parts = re.split(r" [|–-] ", peer["name"])
         if len(parts) == 2 and parts[0] == parts[1]:
             peer["name"] = parts[0]
+        for part in parts:
+            if re.sub("[^a-z0-9]", "", part.lower()) == host(m["url"]).split(".")[0]:
+                peer["name"] = part.strip()
+                break
         if "." in peer["name"]:
             # Match the domain to an observed spelling in the rendered copy.
             brand = host(m["url"]).split(".")[0]

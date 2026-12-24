@@ -761,11 +761,46 @@ h1 em {
   margin: 12px 0;
 }
 .peer a {
-  display: inline-flex;
-  max-width: 75%;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
 }
-.peer b {
-  float: right;
+.peer strong {
+  color: var(--ink, #faf8ff);
+  font-size: 14px;
+}
+.peer a:hover small {
+  text-decoration: underline;
+}
+.peer a small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.peer img,
+.monogram {
+  background: #ffffff10;
+  border-radius: 8px;
+  padding: 4px;
+}
+.monogram {
+  text-align: center;
+  line-height: 24px;
+}
+.peerMetrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 14px;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+  color: var(--muted);
+}
+.peerMetrics strong {
+  color: var(--mint);
 }
 .preview {
   display: flex;

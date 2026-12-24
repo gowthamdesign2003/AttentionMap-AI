@@ -21,6 +21,10 @@ export type Audit = {
   readiness: string;
   location: string;
   peers?: Audit[];
+  relevance?: number;
+  favicon?: string;
+  businessType?: string;
+  checked?: number;
   gaps?: string[];
   provider?: string;
   queries?: string[];
@@ -80,19 +84,38 @@ function Peer({ a, base }: { a: Audit; base: Audit }) {
   return (
     <div className="peer">
       <a href={a.url} target="_blank" rel="noreferrer">
-        {a.name} <ArrowUpRight />
+        {a.favicon?.startsWith("data:image/png;base64,") ? (
+          <img width={32} height={32} src={a.favicon} alt="" />
+        ) : (
+          <span className="monogram">{a.name.slice(0, 1).toUpperCase()}</span>
+        )}
+        <span>
+          <strong>{a.name}</strong>
+          <small>{a.url}</small>
+        </span>
+        <ArrowUpRight size={16} />
       </a>
-      <b>{a.score}/100</b>
-      <p>
-        {base.provider ? "Search match" : "Comparison page"}
-        {a.location ? " · " + a.location : ""} · <Rank a={a} />
-      </p>
-      <p>Shared keywords · {a.matched.join(", ") || "None"}</p>
+      <div className="peerMetrics">
+        <span>
+          SEO <strong>{a.score}/100</strong>
+        </span>
+        {a.relevance != null && (
+          <span>
+            Relevance <strong>{Math.round(100 * a.relevance)}%</strong>
+          </span>
+        )}
+      </div>
       <p>Stronger on · {delta(true)}</p>
-      <p>Weaker on · {delta(false)}</p>
-      <p>
-        Terms absent from your page · {a.gaps?.join(", ") || "None detected"}
-      </p>
+      <p>Content gaps · {a.gaps?.join(", ") || "None detected"}</p>
+      <details>
+        <summary>Comparison details</summary>
+        <p>
+          {a.location ? a.location + " · " : ""}
+          <Rank a={a} />
+        </p>
+        <p>Shared keywords · {a.matched.join(", ") || "None"}</p>
+        <p>Weaker on · {delta(false)}</p>
+      </details>
       <Evidence a={a} />
     </div>
   );
@@ -249,20 +272,38 @@ export function Insights({
         {a?.provider && (
           <>
             <p>
-              {a.peers?.length || 0} verified matches · {a.provider} ·{" "}
-              {a.attempts} search requests
+              {a.peers?.length || 0} potential competitors
+              {a.location && ` · ${a.location}`}
             </p>
-            {a.services?.length ? (
-              <p>Services and topics · {a.services.join(", ")}</p>
-            ) : null}
-            {a.queries?.map((q) => (
-              <p key={q}>Query · “{q}”</p>
-            ))}
-            {a.warnings?.map((w) => (
-              <p key={w} className="warning">
-                {w}
+            <details open={!a.peers?.length}>
+              <summary>
+                {a.provider} · Search details
+                {a.warnings?.length ? " · Warnings" : ""}
+              </summary>
+              <p>
+                {a.attempts} search requests · {a.checked || 0} pages inspected
               </p>
-            ))}
+              {a.services?.length ? (
+                <p>
+                  {a.services.join(", ")} · {a.businessType}
+                </p>
+              ) : null}
+              {a.queries?.map((q) => (
+                <p key={q}>Query · “{q}”</p>
+              ))}
+              {a.warnings?.map((w) => (
+                <p key={w} className="warning">
+                  {w}
+                </p>
+              ))}
+              {a.failed?.map((u) => (
+                <p key={u}>Could not verify {u}.</p>
+              ))}
+              <p>
+                Relevance combines semantic similarity, shared services and
+                location. All pages use the same SEO checklist.
+              </p>
+            </details>
             {a.recommendations?.map((f) => (
               <p key={f.text}>
                 <b className={f.priority}>{f.priority}</b> {f.text}
@@ -272,9 +313,6 @@ export function Insights({
         )}
         {a?.peers?.length ? (
           <>
-            <p>
-              Same on-page rubric · search matches are potential competitors.
-            </p>
             {a.peers.map((p) => (
               <Peer key={p.url} base={a} a={p} />
             ))}
@@ -282,9 +320,6 @@ export function Insights({
         ) : (
           <p>No verified comparison pages available.</p>
         )}
-        {a?.failed?.map((u) => (
-          <p key={u}>Could not verify {u}.</p>
-        ))}
       </div>
     </>
   );
