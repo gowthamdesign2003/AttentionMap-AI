@@ -16,6 +16,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { Results, type Report } from "./report";
+import { Progress, DeviceIcon, stream, type Task } from "./progress";
+import type { Audit } from "./insights";
 import { Wave } from "./art";
 type Entry = { token: string; title: string; date: string; created?: number };
 type Brief = {
@@ -29,22 +31,8 @@ type Brief = {
 const sizes = ["Desktop", "Tablet", "Mobile"];
 const address = (s: string) =>
   s.trim().includes("://") ? s.trim() : "https://" + s.trim();
-async function post(path: string, body: unknown) {
-  const res = await fetch("/api/" + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json();
-  if (!res.ok)
-    throw Error(
-      typeof data.detail === "string"
-        ? data.detail
-        : "Check the public HTTPS addresses and required fields.",
-    );
-  return data;
-}
 export default function Home() {
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [url, setUrl] = useState(""),
     [second, compare] = useState(""),
     [dual, pair] = useState(false);
@@ -97,24 +85,64 @@ export default function Home() {
     event.preventDefault();
     const urls = dual ? [address(url), address(second)] : [address(url)];
     wait(true);
+    setTasks([]);
+    window.scrollTo(0, 0);
     warn("");
     try {
       if (!brief) {
-        const suggestion: Brief = await post("inspect", { url: urls[0] });
+        const suggestion = await stream<Brief>(
+          "inspect",
+          { url: urls[0] },
+          (msg) => {
+            if (msg.event === "tasks") setTasks(msg.data);
+          },
+        );
         setBrief(suggestion);
         edit(suggestion.objectives[0]);
         write(false);
         window.scrollTo(0, 0);
         return;
       }
-      const result = await post("analyze", {
-        urls,
-        devices,
-        business: brief.business,
-        audience: brief.audience,
+      let sites: Report["sites"] = urls.map((url) => ({ url, views: [] }));
+      let primary: Audit | undefined;
+      const final = await stream<{ token: string; audits: Audit[] }>(
+        "analyze",
+        {
+          urls,
+          devices,
+          business: brief.business,
+          audience: brief.audience,
+          objective: goal,
+          draft: brief.draft,
+        },
+        (msg) => {
+          if (msg.event === "tasks") {
+            setTasks(msg.data);
+            return;
+          }
+          if (msg.event === "seo") {
+            primary = msg.data;
+          }
+          if (msg.event === "views") {
+            const { views, audits } = msg.data;
+            sites = sites.map((site, i) => ({
+              ...site,
+              views: [...site.views, views[i]],
+              seo: audits?.[i] ?? site.seo,
+            }));
+            if (sites[0].views.length === 1) window.scrollTo(0, 0);
+          }
+          if (primary)
+            sites = [{ ...sites[0], seo: primary }, ...sites.slice(1)];
+          if (sites[0].views.length)
+            show({ token: "", sites, objective: goal });
+        },
+      );
+      const result = {
+        token: final.token,
         objective: goal,
-        draft: brief.draft,
-      });
+        sites: sites.map((site, i) => ({ ...site, seo: final.audits[i] })),
+      };
       show(result);
       window.history.replaceState(null, "", "/?report=" + result.token);
       const entries = [
@@ -130,8 +158,8 @@ export default function Home() {
       try {
         localStorage.setItem("reports", JSON.stringify(entries));
       } catch {}
-      window.scrollTo(0, 0);
     } catch (e) {
+      show(null);
       warn(
         e instanceof Error && !(e instanceof SyntaxError)
           ? e.message
@@ -225,8 +253,9 @@ export default function Home() {
           {report ? (
             <Results
               report={report}
+              tasks={busy ? tasks : []}
               revise={
-                brief
+                brief && !busy
                   ? () => {
                       show(null);
                       window.history.replaceState(null, "", "/");
@@ -237,7 +266,12 @@ export default function Home() {
             />
           ) : (
             <form onSubmit={submit} className="flow">
-              <fieldset disabled={busy}>
+              {busy && tasks.length > 0 && (
+                <div className="loading">
+                  <Progress tasks={tasks} />
+                </div>
+              )}
+              <fieldset disabled={busy} hidden={busy && tasks.length > 0}>
                 {!brief ? (
                   <div className="intro">
                     <div className="kicker">
@@ -393,6 +427,8 @@ export default function Home() {
                         <button
                           type="button"
                           key={d}
+                          aria-label={d}
+                          title={d}
                           aria-pressed={devices.includes(d)}
                           onClick={() =>
                             set(
@@ -403,7 +439,7 @@ export default function Home() {
                           }
                         >
                           {devices.includes(d) && <Check />}
-                          {d}
+                          <DeviceIcon device={d} />
                         </button>
                       ))}
                     </div>

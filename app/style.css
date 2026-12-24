@@ -992,3 +992,91 @@ fieldset:disabled .primary {
     flex: none;
   }
 }
+
+.loading {
+  max-width: 510px;
+  margin: 14vh auto 0;
+}
+.progress {
+  background: linear-gradient(135deg, var(--surface), #faf8ff);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  margin: 16px 0;
+  box-shadow: var(--shadow);
+}
+.progressTitle,
+.step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.progressTitle {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.progressTitle strong {
+  font:
+    23px Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.progressTitle span,
+.step span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.segments {
+  display: flex;
+  gap: 4px;
+  margin: 16px 0;
+}
+.segments i {
+  background: var(--line);
+  flex: 1;
+  border-radius: 10px;
+  height: 4px;
+}
+.segments i[data-state="done"] {
+  background: var(--violet);
+}
+.segments i[data-state="running"] {
+  background: #a78bec;
+}
+.step {
+  font-size: 13px;
+  padding: 5px 0;
+  color: var(--muted);
+}
+.step span {
+  margin-left: auto;
+  text-transform: capitalize;
+}
+.step[data-state="running"],
+.step[data-state="running"] span {
+  color: var(--violet);
+  font-weight: 700;
+}
+.step[data-state="done"] {
+  color: var(--ink);
+}
+.step[data-state="done"] svg {
+  color: var(--violet);
+}
+.step[data-state="unavailable"] span {
+  color: #98253d;
+}
+
+.split > .progress {
+  display: none;
+}
+@media (max-width: 900px) {
+  .split > .progress {
+    display: block;
+    order: -2;
+    margin: 12px;
+  }
+  .inspector .progress {
+    display: none;
+  }
+}

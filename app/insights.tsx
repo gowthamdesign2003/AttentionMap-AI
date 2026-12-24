@@ -122,6 +122,7 @@ function Peer({ a, base }: { a: Audit; base: Audit }) {
 }
 export function Insights({
   seo: a,
+  pending,
   url,
   score,
   first,
@@ -135,6 +136,7 @@ export function Insights({
   locate,
 }: {
   seo?: Audit;
+  pending: boolean;
   url: string;
   score?: number | null;
   first: boolean;
@@ -165,7 +167,9 @@ export function Insights({
         <div className="blockinfo">
           <h2>SEO Ranking</h2>
           <Rank a={a} />
-          {a.provider ? (
+          {pending ? (
+            <p>Checking search evidence…</p>
+          ) : a.provider ? (
             <p>
               {a.provider} · {a.searched} UTC
               <br />
@@ -269,7 +273,7 @@ export function Insights({
       </div>
       <div className="blockinfo">
         <h2>Competitor Analysis</h2>
-        {a?.provider && (
+        {!pending && a?.provider && (
           <>
             <p>
               {a.peers?.length || 0} potential competitors
@@ -311,7 +315,12 @@ export function Insights({
             ))}
           </>
         )}
-        {a?.peers?.length ? (
+        {pending ? (
+          <p>
+            Competitor results will appear here as soon as verification
+            finishes.
+          </p>
+        ) : a?.peers?.length ? (
           <>
             {a.peers.map((p) => (
               <Peer key={p.url} base={a} a={p} />

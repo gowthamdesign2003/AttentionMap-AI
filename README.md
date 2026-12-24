@@ -25,6 +25,14 @@ Open [the workspace](http://127.0.0.1:3100). Stop with Ctrl+C. The launcher star
 2. **Refine the brief** reviews editable suggestions extracted from metadata and page text. MiniLM ranks candidate descriptions, audience phrases and action labels. Inferred audiences are suggestions. Keep the defaults or edit the objective and devices. Only your own URL is required. Discovery runs automatically for the primary design.
 3. **Generate Report** opens independently scrollable findings and previews. Select a map, toggle the original first-screen prediction or full-page blend, and use zoom and opacity controls. In comparisons both previews remain available while the A/B switch changes the findings. History and share links also support older reports, which require rerunning for new metrics.
 
+## Live progress and performance
+
+The UI posts JSON to `/api/inspect/stream` and `/api/analyze/stream` and reads Server-Sent Events with fetch. The existing JSON endpoints remain available. Disable buffering for these two paths on any reverse proxy. Each `tasks` event records real transitions. The segmented indicator counts tasks, not elapsed time. The first `views` event opens the report, later devices append in selection order, and `seo` updates on-page findings. A final `done` supplies the saved token and audits without retransmitting images. Only saved reports enter history. Interrupted streams can be retried from the form.
+
+The worker preloads local models and shares a sandboxed Chromium process with up to three isolated contexts. It overlaps responsive capture and competitor checks while limiting attention inference to one device at a time. A draft reuses URL/device screenshots and evidence when editing the brief. Start a new analysis to refresh the page. Up to 4,096 text vectors are cached in memory by digest. Screenshots, DOM boxes and saliency windows keep their original dimensions and normalization.
+
+A single before/after timing on this Mac using TimesJobs, all three devices and five verified competitor pages per run measured 18.69 → 12.64 seconds for inspection and 128.15 → 24.93 seconds for a saved report. Competitor inspection fell from 96.52 to 21.13 seconds. These are local API timings after startup, not guarantees. To time the browser path, run `LONG_URL=https://www.timesjobs.com/ .venv/bin/python tests/full_browser.py`. Search availability, page changes and network latency affect results.
+
 ## SEO and competitor evidence
 
 - The score is a transparent on-page checklist out of 100. Expand Audit details for weights and observed checks. It covers rendered metadata, headings, indexing directives, language, mobile viewport, image alternatives, internal links, text depth, sentence length and title relevance. These heuristics do not measure backlinks, Core Web Vitals or actual search traffic. Ranking readiness is strong from 85, moderate from 65, otherwise needs work. A detected noindex directive overrides readiness.

@@ -33,9 +33,10 @@ with sync_playwright() as p, p.chromium.launch() as browser:
     assert not page.locator("p[role=alert]").count(), page.locator(
         "p[role=alert]"
     ).inner_text()
+    page.wait_for_url("**/?report=*", timeout=410000)
     assert page.get_by_text("SearXNG", exact=False).count()
     page.locator(".maps").get_by_text("Attention gap", exact=True).click()
-    page.get_by_text("Mobile", exact=True).click()
+    page.get_by_role("button", name="Mobile", exact=True).click()
     page.locator(".pair button").last.click()
     page.wait_for_timeout(500)
     page.screenshot(path="data/compare.png", full_page=True)

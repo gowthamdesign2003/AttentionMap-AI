@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Share2, Check, Minus, Plus, Scan } from "lucide-react";
+import { Progress, DeviceIcon, type Task } from "./progress";
 import { motion } from "framer-motion";
 import { Insights, type Audit } from "./insights";
 type Note = { text: string; action: string; deficit: number; box: number[] };
@@ -26,9 +27,11 @@ export type Report = {
 };
 export function Results({
   report: r,
+  tasks,
   revise,
 }: {
   report: Report;
+  tasks: Task[];
   revise?: () => void;
 }) {
   const [index, select] = useState(0),
@@ -47,6 +50,7 @@ export function Results({
   const current = maps[map] ? map : 0;
   return (
     <div className="split">
+      {tasks.length > 0 && <Progress tasks={tasks} />}
       <div
         className="inspector"
         role="region"
@@ -58,6 +62,7 @@ export function Results({
             {r.sites.length === 2 ? "Design comparison" : "Attention report"}
           </h1>
           <button
+            disabled={!r.token}
             className="secondary"
             onClick={async () => {
               try {
@@ -73,6 +78,7 @@ export function Results({
             {copied ? "Link copied" : "Share report"}
           </button>
         </div>
+        {tasks.length > 0 && <Progress tasks={tasks} />}
         <p className="subtitle">{r.objective}</p>
         {revise && (
           <button className="secondary" onClick={revise}>
@@ -96,6 +102,7 @@ export function Results({
           </div>
         )}
         <Insights
+          pending={!r.token && siteIndex === 0}
           seo={site.seo}
           url={site.url}
           score={first ? v.firstImpression : v.score}
@@ -123,13 +130,15 @@ export function Results({
             {r.sites[0].views.map((v, i) => (
               <button
                 key={i}
+                aria-label={v.device}
+                title={v.device}
                 aria-pressed={index === i}
                 onClick={() => {
                   select(i);
                   locate(null);
                 }}
               >
-                {v.device}
+                <DeviceIcon device={v.device} />
               </button>
             ))}
           </div>
