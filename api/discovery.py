@@ -209,7 +209,7 @@ def eligible(url, title, own):
         and not DIRECTORY.search(title)
         and not re.search(
             r"(?:/|-)(?:blog|news|articles|insights|resources|jobs|wiki|case-studies|case-study|"
-            r"trends|trending|tips|how-to|guides|guide-to|what-is)(?:/|-|$)|\.(pdf|zip|docx?)$",
+            r"definition|dictionary|glossary|trends|trending|tips|how-to|guides|guide-to|what-is)(?:/|-|$)|\.(pdf|zip|docx?)$",
             path,
         )
     )

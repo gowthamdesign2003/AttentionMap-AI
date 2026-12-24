@@ -83,7 +83,7 @@ def compare(site, pages, details, brief, items):
     ranked = []
     for m, cos in zip(pages, scores):
         overlap = set(terms) & set(keywords(m))
-        if not overlap or cos < 0.35:
+        if len(overlap) < (2 if len(terms) >= 4 else 1) or cos < 0.44:
             continue
         local = bool(
             details["location"]

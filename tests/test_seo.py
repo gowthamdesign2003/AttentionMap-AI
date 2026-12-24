@@ -185,6 +185,7 @@ def test_exclude_editorial_results():
 
     for path in (
         "travel-seo-trends-2026",
+        "definition/english/travel",
         "marketing-resources/trending-seo",
         "case-studies/travel",
     ):
@@ -192,3 +193,9 @@ def test_exclude_editorial_results():
     assert eligible(
         "https://example.org/travel-seo-services/", "Travel SEO", "example.com"
     )
+
+
+def test_single_generic_term_cannot_qualify_a_peer(monkeypatch):
+    monkeypatch.setattr(competitors, "similarity", lambda *args: [0.8])
+    details = {"terms": ["photography", "optics", "travel", "camera"], "location": ""}
+    assert not competitors.compare(page(), [page()], details, None, [])
