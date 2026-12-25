@@ -1,10 +1,12 @@
 import asyncio
+import logging
 import os
 import secrets
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 import psycopg
 from fastapi import FastAPI, HTTPException
@@ -17,6 +19,7 @@ from .business import models
 from .capture import browser_lifespan, capture, validate
 from .competitors import research
 from .document import IncompletePage
+from .navigation import LIMIT, discover_pages, home, normalize, policy_for
 from .nlp import encoder
 from .progress import Progress
 from .seo import audit, keywords, suggest
@@ -72,6 +75,9 @@ async def lifespan(app):
     with connect() as db:
         db.execute(
             "CREATE TABLE IF NOT EXISTS reports (token text PRIMARY KEY, created timestamptz DEFAULT now(), body jsonb NOT NULL)"
+        )
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS site_navigation (root text PRIMARY KEY REFERENCES reports(token) ON DELETE CASCADE, navigation jsonb NOT NULL)"
         )
     async with browser_lifespan():
         yield
@@ -178,7 +184,26 @@ async def analyze_stream(payload: Request):
     )
 
 
-def save(body):
+def navigation_for(root):
+    with connect() as db:
+        row = db.execute(
+            "SELECT navigation FROM site_navigation JOIN reports ON token=root WHERE root=%s AND created>now()-interval '30 days'",
+            (root,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Website navigation expired or unavailable.")
+    return row[0]
+
+
+@app.post("/api/report/{root}/pages/{index}/stream")
+async def page_stream(root: str, index: int):
+    nav = await asyncio.to_thread(navigation_for, root)
+    if not 0 < index < min(LIMIT, len(nav["pages"])):
+        raise HTTPException(404, "Page not available for this report.")
+    return Progress(nav["devices"], streaming=True).stream(generate, (root, index))
+
+
+def save(body, nav=None):
     with connect() as db:
         db.execute("DELETE FROM reports WHERE created < now()-interval '30 days'")
         db.execute(
@@ -186,20 +211,74 @@ def save(body):
             (body["token"], Jsonb(body)),
         )
 
+        if nav:
+            entry = nav["pages"][body["pageIndex"]]
+            site = body["sites"][0]
+            entry.update(
+                token=body["token"],
+                seo=site["seo"]["score"],
+                alignment={view["device"]: view["score"] for view in site["views"]},
+            )
+            db.execute(
+                "INSERT INTO site_navigation(root,navigation) VALUES (%s,%s) ON CONFLICT(root) DO UPDATE SET navigation=EXCLUDED.navigation",
+                (body["root"], Jsonb(nav)),
+            )
+            body["navigation"] = nav
+
 
 async def generate(payload, progress):
     if lock.locked():
         raise HTTPException(429, "Another analysis is running. Please retry shortly.")
     async with lock:
+        policy = None
+        nav = None
+        initial = {}
+        index = 0
+        if isinstance(payload, tuple):
+            root, index = payload
+            nav = await asyncio.to_thread(navigation_for, root)
+            entry = nav["pages"][index]
+            if entry.get("token"):
+                return {"cached": entry["token"]}
+            url = entry["url"]
+            if normalize(nav["pages"][0]["url"], url) != url:
+                raise HTTPException(
+                    403, "This path is outside the website's crawl limits."
+                )
+            devices = nav["devices"]
+            progress.mark(0, "running", "Check crawl permissions")
+            try:
+                async with asyncio.timeout(100):
+                    policy = await policy_for(url)
+                    progress.mark(
+                        0, "running", "Capture page and identify its audience"
+                    )
+                    meta = []
+                    shots = await capture(url, [devices[0]], meta, policy=policy)
+                    initial[(url, devices[0])] = (shots[0], meta[0])
+                    brief = await asyncio.to_thread(suggest, meta[0], shots[0][2])
+                    payload = Request(
+                        urls=[url],
+                        devices=devices,
+                        business=brief["business"],
+                        audience=brief["audience"],
+                        objective=brief["objectives"][0],
+                    )
+            except Exception as exc:
+                raise HTTPException(
+                    422,
+                    "This page is restricted, redirected or unavailable. Choose another page.",
+                ) from exc
         devices = list(dict.fromkeys(payload.devices))
         sites = [{"url": url, "views": []} for url in payload.urls]
         draft = drafts.get(payload.draft)
-        cache = draft[1] if draft and draft[0] > time.monotonic() else {}
+        cache = draft[1] if draft and draft[0] > time.monotonic() else initial
         # Capture at most two responsive layouts at once and serialize CPU inference.
         slots = asyncio.Semaphore(2)
         cpu = asyncio.Lock()
         jobs = []
         research_task = None
+        discovery_task = None
         captures = {}
 
         async def fetch(url, device):
@@ -208,7 +287,11 @@ async def generate(payload, progress):
                 return cache[key]
             evidence = []
             async with asyncio.timeout(165):
-                shots = await capture(url, [device], evidence)
+                shots = (
+                    await capture(url, [device], evidence, policy=policy)
+                    if policy
+                    else await capture(url, [device], evidence)
+                )
             pair = shots[0], evidence[0]
             if (
                 len(cache) < 6
@@ -219,7 +302,7 @@ async def generate(payload, progress):
             return pair
 
         async def device_view(i, device):
-            nonlocal research_task
+            nonlocal research_task, discovery_task
             views = []
             for j, url in enumerate(payload.urls):
                 key = (url, device)
@@ -229,6 +312,16 @@ async def generate(payload, progress):
                 if key not in captures:
                     captures[key] = asyncio.create_task(fetch(url, device))
                 shot, meta = await captures[key]
+                if (
+                    not index
+                    and i == 0
+                    and len(sites) == 1
+                    and home(url)
+                    and home(meta["url"])
+                    and urlsplit(url).hostname.removeprefix("www.")
+                    == urlsplit(meta["url"]).hostname.removeprefix("www.")
+                ):
+                    discovery_task = asyncio.create_task(discover_pages(meta))
                 async with cpu:
                     progress.mark(
                         i, "running", f"Predict {device.lower()} attention{suffix}"
@@ -259,17 +352,36 @@ async def generate(payload, progress):
                     "views",
                     {
                         "views": views,
+                        "objective": payload.objective,
                         "audits": [site["seo"] for site in sites] if i == 0 else None,
                     },
                 )
             sites[0]["seo"] = await research_task
-            progress.mark(-1, "running")
+            pages = []
+            if discovery_task:
+                progress.mark(-1, "running", "Collect internal pages")
+                try:
+                    pages = await discovery_task
+                except Exception as exc:  # noqa: BLE001
+                    # Optional discovery must never discard a completed analysis.
+                    logging.getLogger(__name__).warning(
+                        "Internal page discovery unavailable (%s)", type(exc).__name__
+                    )
+            progress.mark(-1, "running", "Save report")
             body = {
                 "token": secrets.token_urlsafe(24),
                 "sites": sites,
                 "objective": payload.objective,
             }
-            await asyncio.to_thread(save, body)
+            if pages:
+                root = body["token"]
+                nav = {
+                    "devices": devices,
+                    "pages": [{"label": "Home", "url": sites[0]["seo"]["url"]}, *pages],
+                }
+            if nav:
+                body.update(root=root, pageIndex=index)
+            await asyncio.to_thread(save, body, nav)
             progress.mark(-1, "done")
             return body
         except IncompletePage as exc:
@@ -285,6 +397,8 @@ async def generate(payload, progress):
             ) from exc
         finally:
             tasks = [*jobs, *captures.values()]
+            if discovery_task:
+                tasks.append(discovery_task)
             if research_task:
                 tasks.append(research_task)
             for task in tasks:
@@ -302,4 +416,10 @@ def report(token: str):
         ).fetchone()
     if not row:
         raise HTTPException(404, "Report expired or unavailable.")
-    return row[0]
+    body = row[0]
+    if body.get("root"):
+        try:
+            body["navigation"] = navigation_for(body["root"])
+        except HTTPException:
+            pass
+    return body

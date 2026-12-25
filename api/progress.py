@@ -41,7 +41,7 @@ class Progress:
                 # Image data has already travelled once, one device at a time.
                 if "sites" in result:
                     result = {
-                        "token": result["token"],
+                        **{k: v for k, v in result.items() if k != "sites"},
                         "audits": [site["seo"] for site in result["sites"]],
                     }
                 self.send("done", result)

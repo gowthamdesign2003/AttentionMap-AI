@@ -152,7 +152,20 @@ async def browser_slot():
             yield browser
 
 
-async def capture(url, devices, evidence=None, *, evidence_only=False):
+# Playwright resolves URLs using the actual DOM base. Pass only bounded anchor
+# markup to BeautifulSoup, avoiding page scripts, hidden forms and large assets.
+LINKS = """()=>Array.from(document.querySelectorAll('a[href]')).slice(0,600).map(a=>{
+ const link=document.createElement('a')
+ if(typeof a.href!=='string'||a.href.length>2048||a.hasAttribute('download'))return ''
+ link.href=a.href
+ link.rel=(a.rel||'').toLowerCase().split(/\\s+/).includes('nofollow')?'nofollow':''
+ link.dataset.nav=a.closest('nav,header,[role=navigation]')?'1':'0'
+ link.textContent=(a.innerText||a.getAttribute('aria-label')||a.title||'').trim().slice(0,80)
+ return link.outerHTML
+}).join('')"""
+
+
+async def capture(url, devices, evidence=None, *, evidence_only=False, policy=None):
     validate(url)
     results = []
     for device in devices:
@@ -171,9 +184,14 @@ async def capture(url, devices, evidence=None, *, evidence_only=False):
                     "page", lambda extra: asyncio.create_task(extra.close())
                 )
                 requests = 0
+                document = None
+                if policy:
+                    document = await policy.document(
+                        url, await page.evaluate("()=>navigator.userAgent")
+                    )
 
-                async def route(req):
-                    nonlocal requests
+                async def route(req, _request, current=page):
+                    nonlocal requests, document
                     requests += 1
                     if (
                         requests > 500
@@ -181,6 +199,18 @@ async def capture(url, devices, evidence=None, *, evidence_only=False):
                         or req.request.resource_type in ("media", "websocket")
                     ):
                         await req.abort()
+                        return
+                    if policy and req.request.is_navigation_request():
+                        if (
+                            document
+                            and req.request.url == url
+                            and req.request.frame == current.main_frame
+                        ):
+                            body, headers = document
+                            document = None
+                            await req.fulfill(status=200, headers=headers, body=body)
+                        else:
+                            await req.abort()
                         return
                     if req.request.url.startswith("https://"):
                         await req.continue_()
@@ -211,6 +241,22 @@ async def capture(url, devices, evidence=None, *, evidence_only=False):
                     meta["noindex"] |= (
                         "noindex" in response.headers.get("x-robots-tag", "").lower()
                     )
+                    if policy and (meta["noindex"] or meta["url"].split("#")[0] != url):
+                        raise ValueError("Page restricted or redirected")
+                    if (
+                        not policy
+                        and not evidence_only
+                        and urlsplit(meta["url"]).path
+                        in ("", "/", "/index.html", "/index.htm", "/index.php")
+                    ):
+                        meta["nofollow"] = await page.evaluate(
+                            """()=>Array.from(document.querySelectorAll('meta[name="robots" i],meta[name="attentionmap" i]')).some(m=>/nofollow|none/i.test(m.content))"""
+                        ) or any(
+                            t in response.headers.get("x-robots-tag", "").lower()
+                            for t in ("nofollow", "none")
+                        )
+                        if not meta["nofollow"]:
+                            meta["anchors"] = await page.evaluate(LINKS)
                     if evidence_only:
                         try:
                             async with asyncio.timeout(2):
