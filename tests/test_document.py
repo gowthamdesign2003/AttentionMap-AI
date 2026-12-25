@@ -67,6 +67,12 @@ def test_document(device):
         ),
     )
     assert result["priority"] == "Buy shoes"
+    assert result["hierarchy"]["metrics"]["Image prominence"] is not None
+    assert result["hierarchy"]["metrics"]["CTA visibility"] is None
+    assert any(
+        e["text"] == "Buy shoes" and e["box"] == boxes["Buy shoes"]
+        for e in result["hierarchy"]["elements"]
+    )
     assert result["height"] == img.height
     assert (
         len(result["sections"]) == 3

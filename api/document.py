@@ -49,20 +49,40 @@ async def dismiss(page):
 SIZE = """()=>[Math.max(document.documentElement.scrollWidth,document.body.scrollWidth,innerWidth),
 Math.max(document.documentElement.scrollHeight,document.body.scrollHeight,innerHeight),innerHeight]"""
 EXTRACT = """([width,height])=>{
- const out=[],counts=new Map()
+ const out=[],counts=new Map(),media=[]
+ function backdrop(el){
+   let bg=null
+   for(let node=el;node;node=node.parentElement){
+     const css=getComputedStyle(node)
+     if(css.opacity!=='1'||css.mixBlendMode!=='normal'||css.filter!=='none')return null
+     if(bg)continue
+     if(css.backgroundImage!=='none')return null
+     if(css.backgroundColor.startsWith('rgb(')) bg=css.backgroundColor
+     else if(css.backgroundColor!=='rgba(0, 0, 0, 0)')return null
+   }
+   return bg||'rgb(255, 255, 255)'
+ }
  for(const el of document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,a,button,[role=button],input,img,video,li,figcaption,summary,label,small,[role=heading]')){
    if(!el.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue
    const r=el.getBoundingClientRect(), x=Math.max(0,r.left+scrollX), y=Math.max(0,r.top+scrollY)
    const w=Math.min(width,r.right+scrollX)-x,h=Math.min(height,r.bottom+scrollY)-y
    if(w<4||h<4)continue
    const text=(el.innerText?.trim()||el.alt||el.getAttribute('aria-label')||el.placeholder||el.title||'').trim().slice(0,140)
-   if(!text||el.matches('li')&&el.querySelector('a,p,button'))continue
+   if(!text&&!(el.matches('img,video')&&w*h>=1600&&media.length<100)||el.matches('li')&&el.querySelector('a,p,button'))continue
    const section=Math.floor(y/innerHeight),count=counts.get(section)||0
    if(count>=100)continue
-   counts.set(section,count+1)
-   out.push({text,tag:el.tagName.toLowerCase(),box:[x/width,y/height,w/width,h/height]})
+   if(text)counts.set(section,count+1)
+   const css=getComputedStyle(el)
+   const style={size:parseFloat(css.fontSize),weight:parseFloat(css.fontWeight)||400,
+     color:css.color,background:backdrop(el),padding:[css.paddingTop,css.paddingRight,css.paddingBottom,css.paddingLeft].map(parseFloat),
+     heading:el.matches('h1,h2,h3,h4,h5,h6,[role=heading]'),
+     action:el.matches('button,[role=button],input[type=submit],input[type=button]')||
+       (el.matches('a')&&parseFloat(css.paddingTop)>3&&(css.backgroundColor!=='rgba(0, 0, 0, 0)'||parseFloat(css.borderTopWidth)>0))}
+   const item={text,style,tag:el.tagName.toLowerCase(),box:[x/width,y/height,w/width,h/height]}
+   if(text)out.push(item)
+   else media.push(item)
  }
- return out
+ return out.length?out.concat(media):[]
 }"""
 
 

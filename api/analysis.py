@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 import torch
 
+from .hierarchy import evaluate
 from .nlp import prioritize
 from .vision import N, density, model
 from .windows import alignment, goal, opening_goal, predict, summarize
@@ -46,7 +47,9 @@ def peak(values, height, vh):
     return f"Peak in section {section} · {round((x + 0.5) * 100 / N)}% from left"
 
 
-def analyze(device, shot, elements, vh, context):
+def analyze(device, shot, elements, vh, context, on_hierarchy=None):
+    media = [e for e in elements if not e["text"]]
+    elements = [e for e in elements if e["text"]]
     net, weights = load()
     img = cv2.imdecode(np.frombuffer(shot, np.uint8), 1)
     height, width = img.shape[:2]
@@ -54,6 +57,9 @@ def analyze(device, shot, elements, vh, context):
     rows = len(pred)
     industry, priorities = prioritize(elements, context, weights)
     desired = goal(elements, priorities, rows, rows * vh / height)
+    if on_hierarchy:
+        on_hierarchy()
+    hierarchy = evaluate(img, vh, elements, media, pred, desired, priorities, device)
     sections = summarize(pred, desired, height, vh)
     gap = np.maximum(desired - pred, 0)
     first = density(first)
@@ -100,6 +106,7 @@ def analyze(device, shot, elements, vh, context):
     return {
         "device": device,
         "industry": industry,
+        "hierarchy": hierarchy,
         "score": alignment(pred, desired),
         "firstImpression": None if target is None else alignment(first, target),
         "peaks": [peak(m, height, vh) for m in (pred, desired, gap)],

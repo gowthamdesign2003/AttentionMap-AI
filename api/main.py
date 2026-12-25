@@ -326,7 +326,19 @@ async def generate(payload, progress):
                     progress.mark(
                         i, "running", f"Predict {device.lower()} attention{suffix}"
                     )
-                    result = await asyncio.to_thread(analyze, *shot, payload)
+                    loop = asyncio.get_running_loop()
+
+                    def hierarchy_started(suffix=suffix, loop=loop):
+                        loop.call_soon_threadsafe(
+                            progress.mark,
+                            i,
+                            "running",
+                            f"Analyze {device.lower()} visual hierarchy{suffix}",
+                        )
+
+                    result = await asyncio.to_thread(
+                        analyze, *shot, payload, hierarchy_started
+                    )
                 if i == 0:
                     sites[j]["seo"] = audit(meta, keywords(meta)[:6])
                     if j == 0:
@@ -335,7 +347,7 @@ async def generate(payload, progress):
                             research(meta, payload, result["industry"], progress)
                         )
                 views.append(result)
-            progress.mark(i, "done", f"{device} attention maps")
+            progress.mark(i, "done", f"{device} maps and hierarchy")
             return views
 
         async def work(i, device):

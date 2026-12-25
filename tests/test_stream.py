@@ -51,6 +51,17 @@ def test_stream(monkeypatch):
             types = [e for e, _ in frames]
             assert types[-1] == "done" and types.count("views") == 2
             assert types.index("views") < types.index("done")
+            assert any(
+                "visual hierarchy" in t["label"] and t["state"] == "running"
+                for event, data in frames
+                if event == "tasks"
+                for t in data
+            )
+            assert all(
+                v["views"][0]["hierarchy"]["elements"]
+                for event, v in frames
+                if event == "views"
+            )
             assert "sites" not in frames[-1][1]
             assert calls == ["Desktop", "Mobile"]
             final = client.get("/api/report/" + frames[-1][1]["token"]).json()["sites"][
