@@ -121,6 +121,7 @@ function Peer({ a, base }: { a: Audit; base: Audit }) {
   );
 }
 export function Insights({
+  children,
   seo: a,
   pending,
   url,
@@ -135,6 +136,7 @@ export function Insights({
   notes,
   locate,
 }: {
+  children?: React.ReactNode;
   seo?: Audit;
   pending: boolean;
   url: string;
@@ -237,6 +239,7 @@ export function Insights({
             : "Page alignment compares normalized attention across the entire page."}
         </p>
       </div>
+      {children}
       {a && (
         <div className="blockinfo">
           <h2>SEO Improvements</h2>

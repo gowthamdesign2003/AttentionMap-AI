@@ -43,6 +43,29 @@ Set these before starting the API. Discovery considers up to 600 rendered anchor
 
 Run `.venv/bin/python tests/pages_browser.py` with the stack running to check live navigation on Python.org, three device previews, summary scores, reload and cached switching.
 
+## Visual Hierarchy
+
+Generate a new report and select **Visual Hierarchy** on Screen 3. The fourth mode uses the full page, even when opened from First impression. Hover or focus a box to see its evidence. Select a priority change or an element in the findings to center it at the current zoom. Device, page and comparison selections use their own analysis. Older snapshots keep the original three modes.
+
+The score is a transparent design heuristic from 0 to 100. The existing UEyes CNN estimates visual attention, and local Sentence Transformers weight the business description, audience and objective at 20%, 20% and 60% before tag emphasis and normalization. Predictions are estimates under the assumption that each section is viewed. They do not measure human behavior, conversion or accessibility compliance.
+
+Each applicable check is clamped to 0–1. Metric scores are rounded means multiplied by 100, with contextual weighting for content priority. The overall score is the rounded weighted mean of available metric scores. A dash means no applicable evidence, and its weight is excluded.
+
+| Metric | Weight | Evidence and calculation |
+| --- | ---: | --- |
+| Typography | 15 | Paragraph font size divided by 16 CSS pixels. Heading size divided by 1.5 times the median paragraph size for H1 or 1.2 times for other headings. |
+| Contrast | 15 | Computed sRGB relative luminance contrast divided by 4.5, or 3 for text at least 24px or bold at least 18.67px. Skip unresolved backgrounds, gradients and unsupported color formats. CSS estimates can miss overlapping layers. |
+| CTA visibility | 15 | Shorter side of a button, submit control or button-like padded link divided by 36px on desktop or 44px on touch layouts. Contrast and predicted prominence are assessed separately. |
+| Positioning | 10 | Fraction of each heading or action starting in the opening viewport that fits before the fold. |
+| Whitespace | 10 | Shortest distance to another non-overlapping extracted box divided by 8px. |
+| Visual clarity | 10 | OpenCV Canny edge density in a 24px outer band, at up to 720px analysis width. Scales linearly from full credit at 8% or less to zero at 22% or more. |
+| Image prominence | 5 | Predicted attention mass in an image or video box divided by its fraction of page area. |
+| Content priority | 20 | Predicted mass divided by desired mass inside each labeled box, averaged using its normalized contextual priority. Overlapping boxes are assessed individually. |
+
+Each element shows its weakest check, with severe text contrast or CTA size failures taking precedence. Green meets all targets. Red means the weighted mean of applicable checks is below 50% or contrast or CTA size falls below half its target. Amber signals other shortfalls. Recommendations use that evidence and sort critical issues first, then business priority and severity. These thresholds are design defaults. Review the evidence before changing a design.
+
+The existing capture samples up to 100 labeled elements per viewport band and can also include up to 100 unlabeled media boxes of at least 1,600 square pixels. Unlabeled media stay out of text inference. For large pages the review is capped at 160 elements, combining top priorities, structural elements and a spread across DOM order. The panel shows coverage. Analysis uses the existing bounded CPU worker, screenshot, DOM capture, cached embeddings and full-page attention grids. SSE marks the computation as it starts. Saved PostgreSQL reports retain the resulting scores, boxes and evidence for repeat visits.
+
 ## Live progress and performance
 
 The UI posts JSON to `/api/inspect/stream`, `/api/analyze/stream` and `/api/report/{root}/pages/{index}/stream` and reads Server-Sent Events with fetch. The existing JSON endpoints remain available. Disable buffering for these paths on any reverse proxy. Each `tasks` event records real transitions. The segmented indicator counts tasks, not elapsed time. The first `views` event opens the report, later devices append in selection order, and `seo` updates on-page findings. A final `done` supplies the saved token and audits without retransmitting images. Only saved reports enter history. Interrupted streams can be retried from the form.

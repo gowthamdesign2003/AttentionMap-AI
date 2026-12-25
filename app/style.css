@@ -1123,3 +1123,150 @@ fieldset:disabled .primary {
 .siteRange p b {
   color: var(--violet);
 }
+
+.preview .maps {
+  flex-wrap: wrap;
+}
+.vhIntro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.vhIntro p {
+  margin: 4px 0;
+}
+.vhRing {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1;
+}
+.vhRing svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 6;
+}
+.vhRing strong,
+.vhMetrics strong {
+  font:
+    32px Georgia,
+    serif;
+  color: var(--violet);
+}
+.vhMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+.vhMetrics div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: linear-gradient(120deg, #f6f3ff, #fdfcff);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 12px;
+}
+.vhMetrics strong {
+  font-size: 22px;
+}
+.hierarchy h3 {
+  margin: 18px 0 8px;
+  font-weight: 700;
+}
+.vhRow {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 11px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 8px 0;
+  transition: background 0.2s;
+}
+.vhRow:hover,
+.vhRow[aria-pressed="true"] {
+  background: #f6f2ff;
+  border-color: var(--violet);
+}
+.vhList {
+  max-height: 340px;
+  overflow: auto;
+}
+[data-status="good"] {
+  --signal: #08734b;
+  --edge: #0eaf70;
+}
+[data-status="improve"] {
+  --signal: #905200;
+  --edge: #ea9809;
+}
+[data-status="critical"] {
+  --signal: #b42841;
+  --edge: #e63751;
+}
+.vhRow b,
+.vhLegend b {
+  color: var(--signal);
+  font-size: 12px;
+}
+.vhLegend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.vhBoxes {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.vhBoxes button {
+  position: absolute;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px var(--edge);
+  background: color-mix(in srgb, var(--edge) 9%, transparent);
+}
+.vhBoxes button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  outline: 3px solid var(--edge);
+  box-shadow:
+    0 0 0 5px white,
+    0 0 0 200vmax #17112f44;
+  opacity: 1 !important;
+  z-index: 1002 !important;
+}
+.vhTip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 5000;
+  background: #241c40;
+  color: white;
+  width: 252px;
+  box-shadow: 0 8px 24px #18113833;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.vhTip div {
+  color: #dfd3ff;
+  margin: 4px 0;
+}
+.vhRow strong,
+.vhTip strong {
+  font-size: 14px;
+  line-height: 1.4;
+}

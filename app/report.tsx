@@ -4,8 +4,15 @@ import { Progress, DeviceIcon, type Task } from "./progress";
 import { motion } from "framer-motion";
 import { SitePages, type Navigation } from "./site-pages";
 import { Insights, type Audit } from "./insights";
+import {
+  Boxes,
+  HierarchyPanel,
+  type Hierarchy,
+  type Finding,
+} from "./hierarchy";
 type Note = { text: string; action: string; deficit: number; box: number[] };
 type View = {
+  hierarchy?: Hierarchy | null;
   device: string;
   industry: string;
   image: string;
@@ -49,7 +56,7 @@ export function Results({
     [opacity, adjust] = useState(74),
     [opening, mode] = useState(false),
     [siteIndex, activate] = useState(0),
-    [note, locate] = useState<Note | null>(null),
+    [note, locate] = useState<{ box: number[] } | null>(null),
     [copied, copy] = useState(false);
 
   const names = ["Predicted attention", "Desired attention", "Attention gap"];
@@ -57,7 +64,18 @@ export function Results({
     v = site.views[index],
     first = opening && !!v.openingMaps;
   const maps = first ? v.openingMaps! : v.maps;
-  const current = maps[map] ? map : 0;
+  const current = map === 3 && v.hierarchy ? 3 : maps[map] ? map : 0;
+  function inspect(item: Finding, k = siteIndex) {
+    activate(k);
+    mode(false);
+    setMap(3);
+    locate({ box: item.box });
+  }
+  function changeMap(i: number) {
+    if (i === 3) mode(false);
+    locate(null);
+    setMap(i);
+  }
   return (
     <div className="split">
       {tasks.length > 0 && <Progress tasks={tasks} />}
@@ -129,16 +147,26 @@ export function Results({
           first={first}
           peaks={first ? v.openingPeaks : v.peaks}
           map={current}
-          choose={setMap}
+          choose={changeMap}
           names={names}
           available={maps.length}
           priority={v.priority}
           notes={v.notes}
           locate={(n) => {
             mode(false);
+            if (map === 3) setMap(0);
             locate({ ...n });
           }}
-        />
+        >
+          {v.hierarchy && (
+            <HierarchyPanel
+              key={siteIndex + "-" + index}
+              data={v.hierarchy}
+              selected={note?.box}
+              select={inspect}
+            />
+          )}
+        </Insights>
         <small>
           Anyone with the link can view this report
           {r.navigation ? " and its linked pages" : ""} for 30 days. Scores are
@@ -171,6 +199,7 @@ export function Results({
               <button
                 aria-pressed={first}
                 onClick={() => {
+                  if (map === 3) setMap(0);
                   mode(true);
                   locate(null);
                 }}
@@ -191,16 +220,18 @@ export function Results({
           </label>
         </div>
         <div className="tabs maps">
-          {names.map((m, i) => (
-            <button
-              key={i}
-              disabled={!maps[i]}
-              aria-pressed={current === i}
-              onClick={() => setMap(i)}
-            >
-              {m}
-            </button>
-          ))}
+          {(v.hierarchy ? [...names, "Visual Hierarchy"] : names).map(
+            (m, i) => (
+              <button
+                key={i}
+                disabled={i !== 3 && !maps[i]}
+                aria-pressed={current === i}
+                onClick={() => changeMap(i)}
+              >
+                {m}
+              </button>
+            ),
+          )}
         </div>
         <div className={r.sites.length === 2 ? "canvases twin" : "canvases"}>
           {r.sites.map((entry, k) => {
@@ -214,6 +245,7 @@ export function Results({
                 url={entry.url}
                 v={view}
                 map={selected}
+                inspect={(item) => inspect(item, k)}
                 label={names[selected]}
                 opacity={opacity}
                 first={isFirst}
@@ -237,6 +269,7 @@ function Workspace({
   opacity,
   first,
   note,
+  inspect,
 }: {
   url: string;
   v: View;
@@ -244,13 +277,14 @@ function Workspace({
   label: string;
   opacity: number;
   first: boolean;
-  note: Note | null;
+  note: { box: number[] } | null;
+  inspect: (item: Finding) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLDivElement>(null);
   const [zoom, scale] = useState(100),
     [active, select] = useState(0),
-    [focus, highlight] = useState<Note | null>(null);
+    [focus, highlight] = useState<{ box: number[] } | null>(null);
   const b = focus?.box;
   useEffect(() => {
     if (!note || first) {
@@ -397,16 +431,26 @@ function Workspace({
             alt={url}
             src={"data:image/jpeg;base64," + v.image}
           />
-          <motion.img
-            key={map}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: opacity / 100 }}
-            alt={label}
-            src={
-              "data:image/png;base64," + (first ? v.openingMaps! : v.maps)[map]
-            }
-          />
-          {b && (
+          {map === 3 && v.hierarchy ? (
+            <Boxes
+              data={v.hierarchy}
+              select={inspect}
+              selected={b}
+              opacity={opacity}
+            />
+          ) : (
+            <motion.img
+              key={map}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: opacity / 100 }}
+              alt={label}
+              src={
+                "data:image/png;base64," +
+                (first ? v.openingMaps! : v.maps)[map]
+              }
+            />
+          )}
+          {b && map !== 3 && (
             <i
               style={{
                 left: b[0] * 100 + "%",
@@ -419,10 +463,21 @@ function Workspace({
         </div>
       </div>
       <small>
-        {first
-          ? "Opening viewport only · unblended three-second prediction."
-          : "Overlapping predictions assume each section is viewed. Section scores compare attention within that band."}{" "}
-        Red marks higher intensity. A dash indicates no target signal.
+        {map === 3 ? (
+          <span className="vhLegend">
+            <b data-status="good">Green · Optimized</b>
+            <b data-status="improve">Amber · Improve</b>
+            <b data-status="critical">Red · Critical</b> Hover or focus for
+            evidence.
+          </span>
+        ) : (
+          <>
+            {first
+              ? "Opening viewport only · unblended three-second prediction."
+              : "Overlapping predictions assume each section is viewed. Section scores compare attention within that band."}{" "}
+            Red marks higher intensity. A dash indicates no target signal.
+          </>
+        )}
       </small>
     </article>
   );

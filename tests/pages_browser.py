@@ -22,6 +22,7 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     expect(selector).to_be_visible()
     print("Home", tab.url, selector.locator("option").count(), flush=True)
     root = tab.url
+    expect(tab.locator(".vhRing")).to_be_visible()
     assert not runs
     selector.select_option(label="About · /about/")
     tab.wait_for_function(
@@ -47,7 +48,31 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
         for layer in ("Desired attention", "Attention gap", "Predicted attention"):
             tab.locator(".maps").get_by_text(layer, exact=True).click()
             tab.locator(".capture img").last.evaluate("e=>e.decode()")
+        expect(tab.locator(".vhMetrics strong")).to_have_count(8)
+        assert tab.locator(".vhRing svg").evaluate("el=>el.clientWidth") == 88
+        tab.get_by_role("button", name="First impression", exact=True).click()
+        tab.locator(".hierarchy > .vhRow").first.click()
+        mode = tab.get_by_role("button", name="Visual Hierarchy", exact=True)
+        expect(mode).to_have_attribute("aria-pressed", "true")
+        box = tab.locator(".vhBoxes button[aria-pressed=true]")
+        expect(box).to_be_in_viewport()
+        box.hover()
+        expect(tab.get_by_role("tooltip")).to_be_visible()
+        tab.locator(".hierarchy summary").click()
+        tab.locator(".vhList button").last.click()
+        expect(box).to_be_in_viewport()
+        tab.get_by_role("button", name="Zoom in").click()
+        expect(box).to_be_in_viewport()
+        tab.get_by_role("button", name="Reset zoom").click()
+        tab.locator(".hierarchy summary").click()
+        tab.locator(".hierarchy h2").evaluate("e=>e.scrollIntoView()")
+        tab.screenshot(path=f"data/hierarchy-{device}.png")
+        tab.locator(".maps").get_by_text("Predicted attention", exact=True).click()
+        mode.click()
+        expect(tab.locator(".vhBoxes")).to_be_visible()
         tab.locator(".sitePages").screenshot(path=f"data/site-{device}.png")
+    tab.get_by_role("button", name="Desktop", exact=True).click()
+    saved_score = tab.locator(".vhRing strong").inner_text()
     tab.reload()
     expect(selector).to_be_visible(timeout=20000)
     selector.select_option("0")
@@ -55,5 +80,6 @@ with sync_playwright() as pw, pw.chromium.launch() as browser:
     expect(tab.locator(".siteRange")).to_have_count(2)
     selector.select_option(label="About · /about/ · Analyzed")
     tab.wait_for_url(child)
+    expect(tab.locator(".vhRing strong")).to_have_text(saved_score)
     assert len(runs) == 1 and not errors, errors
     print("Page cache, summaries, links and maps passed")
