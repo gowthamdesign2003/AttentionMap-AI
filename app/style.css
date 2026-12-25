@@ -1080,3 +1080,46 @@ fieldset:disabled .primary {
     display: none;
   }
 }
+
+.sitePages {
+  margin: 16px 0;
+  font-size: 13px;
+  background: linear-gradient(130deg, #f6f2ff, #fff);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+}
+.sitePages label {
+  font-weight: 650;
+}
+.sitePages select {
+  display: block;
+  width: 100%;
+  margin: 8px 0 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control-line);
+  border-radius: 10px;
+  padding: 10px;
+  text-overflow: ellipsis;
+}
+.sitePages select:focus-visible {
+  outline: 2px solid var(--violet);
+}
+.sitePages summary {
+  cursor: pointer;
+  color: var(--violet-deep);
+  font-weight: 650;
+}
+.sitePages p {
+  color: var(--muted);
+  margin-top: 5px;
+}
+.siteRange {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.siteRange p b {
+  color: var(--violet);
+}

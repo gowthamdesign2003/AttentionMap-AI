@@ -71,7 +71,11 @@ type Message =
   | { event: "tasks"; data: Task[] }
   | {
       event: "views";
-      data: { views: Report["sites"][number]["views"]; audits: Audit[] | null };
+      data: {
+        objective: string;
+        views: Report["sites"][number]["views"];
+        audits: Audit[] | null;
+      };
     }
   | { event: "seo"; data: Audit };
 

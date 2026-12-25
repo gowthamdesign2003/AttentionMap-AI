@@ -25,9 +25,27 @@ Open [the workspace](http://127.0.0.1:3100). Stop with Ctrl+C. The launcher star
 2. **Refine the brief** reviews editable suggestions extracted from metadata and page text. MiniLM ranks candidate descriptions, audience phrases and action labels. Inferred audiences are suggestions. Keep the defaults or edit the objective and devices. Only your own URL is required. Discovery runs automatically for the primary design.
 3. **Generate Report** opens independently scrollable findings and previews. Select a map, toggle the original first-screen prediction or full-page blend, and use zoom and opacity controls. In comparisons both previews remain available while the A/B switch changes the findings. History and share links also support older reports, which require rerunning for new metrics.
 
+## Website pages
+
+Generate a fresh report for a single homepage you are authorized to analyze. On Screen 3, **Website page** lists eligible links from the rendered header, navigation, page body and XML sitemaps. It appears when discovery finds at least one allowed internal page. Comparison reports, existing snapshots and direct non-homepage analyses keep their original workflow.
+
+Selecting a new page runs its own context extraction, attention maps, audit, recommendations and competitor research for the original device selection. The **Website intelligence** summary compares the strongest and weakest measured SEO scores and full-page alignment for the selected device. Ties are shown together. Unanalyzed pages and missing scores do not enter the comparison.
+
+Each page has a share link. Anyone with a linked report can view the other pages and request a listed page. The API creates a small PostgreSQL navigation index at startup, tied to the homepage report's 30-day lifetime. Returning to a saved page reads its existing report. Start a new homepage report for a fresh crawl.
+
+| Environment variable | Default | Range |
+| --- | ---: | ---: |
+| `ATTENTIONMAP_MAX_PAGES` including home | 12 | 1–30 |
+| `ATTENTIONMAP_MAX_DEPTH` path segments | 3 | 1–8 |
+| `ATTENTIONMAP_MAX_SITEMAPS` XML documents | 2 | 0–5 |
+
+Set these before starting the API. Discovery considers up to 600 rendered anchors and 2,000 locations per sitemap. It never recursively follows child links. The submitted page is captured as before. Automatic discovery uses the final HTTPS hostname and checks robots.txt for AttentionMap. Missing rules (404/410) allow discovery. Other robots failures stop it. The selector excludes off-host pages, credentials, queries, nofollow links and common private paths. Internal page requests recheck permissions, respect crawl delays and request rates, decline redirects and use isolated browser contexts. Sites with long crawl delays, login walls or unsupported directives may be unavailable. Page assets and existing external competitor audits are separate from internal link discovery.
+
+Run `.venv/bin/python tests/pages_browser.py` with the stack running to check live navigation on Python.org, three device previews, summary scores, reload and cached switching.
+
 ## Live progress and performance
 
-The UI posts JSON to `/api/inspect/stream` and `/api/analyze/stream` and reads Server-Sent Events with fetch. The existing JSON endpoints remain available. Disable buffering for these two paths on any reverse proxy. Each `tasks` event records real transitions. The segmented indicator counts tasks, not elapsed time. The first `views` event opens the report, later devices append in selection order, and `seo` updates on-page findings. A final `done` supplies the saved token and audits without retransmitting images. Only saved reports enter history. Interrupted streams can be retried from the form.
+The UI posts JSON to `/api/inspect/stream`, `/api/analyze/stream` and `/api/report/{root}/pages/{index}/stream` and reads Server-Sent Events with fetch. The existing JSON endpoints remain available. Disable buffering for these paths on any reverse proxy. Each `tasks` event records real transitions. The segmented indicator counts tasks, not elapsed time. The first `views` event opens the report, later devices append in selection order, and `seo` updates on-page findings. A final `done` supplies the saved token and audits without retransmitting images. Only saved reports enter history. Interrupted streams can be retried from the form.
 
 The worker preloads local models and shares a sandboxed Chromium process with up to three isolated contexts. It overlaps responsive capture and competitor checks while limiting attention inference to one device at a time. A draft reuses URL/device screenshots and evidence when editing the brief. Start a new analysis to refresh the page. Up to 4,096 text vectors are cached in memory by digest. Screenshots, DOM boxes and saliency windows keep their original dimensions and normalization.
 

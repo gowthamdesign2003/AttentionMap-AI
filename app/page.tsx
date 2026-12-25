@@ -81,6 +81,81 @@ export default function Home() {
     window.history.replaceState(null, "", "/");
     window.scrollTo(0, 0);
   }
+  async function saved(token: string): Promise<Report> {
+    const response = await fetch("/api/report/" + token);
+    if (!response.ok) throw Error("This saved page is no longer available.");
+    return response.json();
+  }
+  async function receive(
+    path: string,
+    body: unknown,
+    urls: string[],
+    group?: Pick<Report, "root" | "pageIndex" | "navigation">,
+  ): Promise<Report> {
+    let sites: Report["sites"] = urls.map((url) => ({ url, views: [] }));
+    let primary: Audit | undefined;
+    let objective = goal;
+    const final = await stream<
+      Omit<Report, "sites"> & { audits: Audit[]; cached?: string }
+    >(path, body, (msg) => {
+      if (msg.event === "tasks") {
+        setTasks(msg.data);
+        return;
+      }
+      if (msg.event === "seo") {
+        primary = msg.data;
+      }
+      if (msg.event === "views") {
+        const { views, audits } = msg.data;
+        objective = msg.data.objective;
+        sites = sites.map((site, i) => ({
+          ...site,
+          views: [...site.views, views[i]],
+          seo: audits?.[i] ?? site.seo,
+        }));
+        if (sites[0].views.length === 1) window.scrollTo(0, 0);
+      }
+      if (primary) sites = [{ ...sites[0], seo: primary }, ...sites.slice(1)];
+      if (sites[0].views.length)
+        show({ token: "", sites, objective, ...group });
+    });
+    if (final.cached) return saved(final.cached);
+    return {
+      ...final,
+      sites: sites.map((site, i) => ({ ...site, seo: final.audits[i] })),
+    };
+  }
+  async function choosePage(index: number) {
+    if (busy || !report?.navigation || !report.root) return;
+    const previous = report;
+    const entry = report.navigation.pages[index];
+    wait(true);
+    setTasks([]);
+    warn("");
+    try {
+      const next = entry.token
+        ? await saved(entry.token)
+        : await receive(
+            "report/" + report.root + "/pages/" + index,
+            {},
+            [entry.url],
+            {
+              navigation: report.navigation,
+              root: report.root,
+              pageIndex: index,
+            },
+          );
+      show(next);
+      window.history.replaceState(null, "", "/?report=" + next.token);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      show(previous);
+      warn(err instanceof Error ? err.message : "Page analysis failed.");
+    } finally {
+      wait(false);
+      setTasks([]);
+    }
+  }
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const urls = dual ? [address(url), address(second)] : [address(url)];
@@ -103,9 +178,7 @@ export default function Home() {
         window.scrollTo(0, 0);
         return;
       }
-      let sites: Report["sites"] = urls.map((url) => ({ url, views: [] }));
-      let primary: Audit | undefined;
-      const final = await stream<{ token: string; audits: Audit[] }>(
+      const result = await receive(
         "analyze",
         {
           urls,
@@ -115,34 +188,8 @@ export default function Home() {
           objective: goal,
           draft: brief.draft,
         },
-        (msg) => {
-          if (msg.event === "tasks") {
-            setTasks(msg.data);
-            return;
-          }
-          if (msg.event === "seo") {
-            primary = msg.data;
-          }
-          if (msg.event === "views") {
-            const { views, audits } = msg.data;
-            sites = sites.map((site, i) => ({
-              ...site,
-              views: [...site.views, views[i]],
-              seo: audits?.[i] ?? site.seo,
-            }));
-            if (sites[0].views.length === 1) window.scrollTo(0, 0);
-          }
-          if (primary)
-            sites = [{ ...sites[0], seo: primary }, ...sites.slice(1)];
-          if (sites[0].views.length)
-            show({ token: "", sites, objective: goal });
-        },
+        urls,
       );
-      const result = {
-        token: final.token,
-        objective: goal,
-        sites: sites.map((site, i) => ({ ...site, seo: final.audits[i] })),
-      };
       show(result);
       window.history.replaceState(null, "", "/?report=" + result.token);
       const entries = [
@@ -252,10 +299,14 @@ export default function Home() {
         >
           {report ? (
             <Results
+              key={report.pageIndex ?? 0}
               report={report}
+              choosePage={choosePage}
+              error={error}
+              busy={busy}
               tasks={busy ? tasks : []}
               revise={
-                brief && !busy
+                brief && !busy && !report.pageIndex
                   ? () => {
                       show(null);
                       window.history.replaceState(null, "", "/");

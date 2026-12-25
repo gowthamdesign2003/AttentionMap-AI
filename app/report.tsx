@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Share2, Check, Minus, Plus, Scan } from "lucide-react";
 import { Progress, DeviceIcon, type Task } from "./progress";
 import { motion } from "framer-motion";
+import { SitePages, type Navigation } from "./site-pages";
 import { Insights, type Audit } from "./insights";
 type Note = { text: string; action: string; deficit: number; box: number[] };
 type View = {
@@ -21,16 +22,25 @@ type View = {
   sections?: { top: number; height: number; score: number | null }[];
 };
 export type Report = {
+  root?: string;
+  pageIndex?: number;
+  navigation?: Navigation;
   token: string;
   objective: string;
   sites: { url: string; views: View[]; seo?: Audit }[];
 };
 export function Results({
   report: r,
+  choosePage,
+  busy,
+  error,
   tasks,
   revise,
 }: {
   report: Report;
+  choosePage: (i: number) => void;
+  busy: boolean;
+  error: string;
   tasks: Task[];
   revise?: () => void;
 }) {
@@ -62,7 +72,7 @@ export function Results({
             {r.sites.length === 2 ? "Design comparison" : "Attention report"}
           </h1>
           <button
-            disabled={!r.token}
+            disabled={!r.token || busy}
             className="secondary"
             onClick={async () => {
               try {
@@ -79,6 +89,16 @@ export function Results({
           </button>
         </div>
         {tasks.length > 0 && <Progress tasks={tasks} />}
+        {r.navigation && (
+          <SitePages
+            navigation={r.navigation}
+            index={r.pageIndex ?? 0}
+            device={v.device}
+            disabled={busy}
+            choose={choosePage}
+          />
+        )}
+        {error && <p role="alert">{error}</p>}
         <p className="subtitle">{r.objective}</p>
         {revise && (
           <button className="secondary" onClick={revise}>
@@ -120,7 +140,8 @@ export function Results({
           }}
         />
         <small>
-          Anyone with the link can view this report for 30 days. Scores are
+          Anyone with the link can view this report
+          {r.navigation ? " and its linked pages" : ""} for 30 days. Scores are
           estimates and do not measure actual visits.
         </small>
       </div>
