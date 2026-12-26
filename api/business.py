@@ -4,10 +4,7 @@ import re
 from functools import lru_cache
 from urllib.parse import urlsplit
 
-import spacy
-from keybert import KeyBERT
-
-from .nlp import encoder
+from .runtime import COMPACT
 from .seo import keywords, place, tokens
 
 NOISE = re.compile(
@@ -78,7 +75,21 @@ ADVISOR = re.compile(
 
 @lru_cache
 def models():
-    return spacy.load("en_core_web_sm"), KeyBERT(model=encoder())
+    import spacy
+    from keybert import KeyBERT
+
+    from .nlp import encoder
+
+    model = encoder()
+    if COMPACT:
+        from keybert.backend import BaseEmbedder
+
+        class Backend(BaseEmbedder):
+            def embed(self, documents, verbose=False):
+                return model.encode(documents)
+
+        return spacy.load("en_core_web_sm"), KeyBERT(model=Backend())
+    return spacy.load("en_core_web_sm"), KeyBERT(model=model)
 
 
 def clean(site):

@@ -3,11 +3,14 @@
 import itertools
 import re
 from collections import Counter
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
-
-from .nlp import embed
+_stop = Path("models/stopwords.txt")
+if _stop.is_file():
+    ENGLISH_STOP_WORDS = _stop.read_text().splitlines()
+else:
+    from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 
 EVIDENCE = """()=> {
  const meta=n=>document.querySelector('meta[name="'+n+'" i]')?.content?.trim()||''
@@ -110,6 +113,8 @@ def suggest(m, elements):
             )
         )
     )[:60]
+    from .nlp import embed
+
     vectors = embed(
         [
             m["title"] + " " + topic,

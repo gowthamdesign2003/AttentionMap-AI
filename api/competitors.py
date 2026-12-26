@@ -11,6 +11,7 @@ from .business import ADVISOR, STUDY, clean, profile, service_words
 from .capture import capture
 from .discovery import discover, eligible, host, shortlist, similarity
 from .progress import Progress
+from .runtime import COMPACT, inference, search_process
 from .seo import audit, keywords, place, tokens
 
 
@@ -52,7 +53,7 @@ async def inspect_candidates(urls, own):
             failed.append(host(url))
 
     # Start the next site as soon as a context is available.
-    slots = asyncio.Semaphore(2)
+    slots = asyncio.Semaphore(1 if COMPACT else 2)
 
     async def worker(url):
         async with slots:
@@ -230,7 +231,7 @@ async def research(site, brief, category, progress=None):
         sourceAvailable=False,
     )
     try:
-        details = await asyncio.to_thread(profile, site, category)
+        details = await inference(profile, site, category)
         if details["services"]:
             report.update(
                 audit(site, details["terms"][:6], topic=details["services"][0])
@@ -253,7 +254,8 @@ async def research(site, brief, category, progress=None):
             )
             return report
         progress.mark(stage, "running")
-        items, warnings, attempts = await discover(details["queries"])
+        async with search_process():
+            items, warnings, attempts = await discover(details["queries"])
         report.update(
             warnings=warnings,
             attempts=attempts,
@@ -264,12 +266,12 @@ async def research(site, brief, category, progress=None):
             progress.mark(stage, "unavailable")
             progress.mark(-2, "skipped")
             return report
-        urls = await asyncio.to_thread(shortlist, items, site, details, brief)
+        urls = await inference(shortlist, items, site, details, brief)
         progress.mark(stage, "done")
         stage = -2
         progress.mark(stage, "running" if urls else "skipped")
         pages, failed = await inspect_candidates(urls, host(site["url"]))
-        peers = await asyncio.to_thread(compare, site, pages, details, brief, items)
+        peers = await inference(compare, site, pages, details, brief, items)
         report.update(
             peers=peers, failed=failed, checked=len(pages), candidates=len(urls)
         )

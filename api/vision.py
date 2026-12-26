@@ -1,9 +1,8 @@
 import cv2
 import numpy as np
-import torch
-from torch import nn
 
-torch.set_num_threads(2)
+from .runtime import COMPACT
+
 cv2.setNumThreads(1)
 N = 48
 Y, X = np.mgrid[-1 : 1 : complex(N), -1 : 1 : complex(N)].astype(np.float32)
@@ -16,14 +15,21 @@ def features(image):
         cv2.resize(cv2.Canny(gray, 75, 160), (N, N), interpolation=cv2.INTER_AREA) / 255
     )
     contrast = np.abs(small - cv2.GaussianBlur(small, (9, 9), 2)).mean(2)
-    return torch.from_numpy(
-        np.stack([*small.transpose(2, 0, 1), edges, contrast, X, Y, X**2, Y**2]).astype(
-            "f"
-        )
-    )
+    array = np.stack(
+        [*small.transpose(2, 0, 1), edges, contrast, X, Y, X**2, Y**2]
+    ).astype("f")
+    if COMPACT:
+        return array
+    import torch
+
+    return torch.from_numpy(array)
 
 
 def model():
+    import torch
+    from torch import nn
+
+    torch.set_num_threads(2)
     return nn.Sequential(
         nn.Conv2d(9, 16, 5, padding=2),
         nn.SiLU(),

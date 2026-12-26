@@ -6,6 +6,8 @@ from io import BytesIO
 from PIL import Image
 from playwright.async_api import Error as BrowserError
 
+from .runtime import COMPACT
+
 
 class IncompletePage(ValueError):
     pass
@@ -119,6 +121,45 @@ async def settled_size(page):
     return None
 
 
+async def strip_capture(page, size):
+    """Encode consecutive lossless strips without a full-height Chromium surface."""
+    import struct
+    import zlib
+
+    width, height, vh = size
+    output = BytesIO()
+    output.write(b"\x89PNG\r\n\x1a\n")
+
+    def chunk(tag, payload):
+        output.write(struct.pack(">I", len(payload)))
+        output.write(tag)
+        output.write(payload)
+        output.write(struct.pack(">I", zlib.crc32(tag + payload)))
+
+    chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+    compressor = zlib.compressobj(1)
+    for y in range(0, height, vh):
+        h = min(vh, height - y)
+        data = await page.screenshot(
+            full_page=True,
+            clip={"x": 0, "y": y, "width": width, "height": h},
+            animations="disabled",
+            scale="css",
+            timeout=25000,
+        )
+        with Image.open(BytesIO(data)) as tile:
+            if tile.size != (width, h):
+                raise IncompletePage("Page dimensions changed during capture.")
+            pixels = tile.convert("RGB").tobytes()
+        for start in range(0, len(pixels), 3 * width):
+            encoded = compressor.compress(b"\0" + pixels[start : start + 3 * width])
+            if encoded:
+                chunk(b"IDAT", encoded)
+    chunk(b"IDAT", compressor.flush())
+    chunk(b"IEND", b"")
+    return output.getvalue()
+
+
 async def snapshot(page, *, evidence_only=False):
     await dismiss(page)
     await page.evaluate("""()=>{
@@ -162,8 +203,12 @@ async def snapshot(page, *, evidence_only=False):
         if size is None:
             continue
         elements = await page.evaluate(EXTRACT, size[:2])
-        shot = await page.screenshot(
-            full_page=True, animations="disabled", scale="css", timeout=16000
+        shot = (
+            await strip_capture(page, size)
+            if COMPACT
+            else await page.screenshot(
+                full_page=True, animations="disabled", scale="css", timeout=16000
+            )
         )
         with Image.open(BytesIO(shot)) as image:
             if list(image.size) != size[:2] or await page.evaluate(SIZE) != size:

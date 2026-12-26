@@ -3,6 +3,7 @@ import logging
 import os
 import secrets
 import time
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -15,15 +16,20 @@ from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .analysis import analyze, load
 from .business import models
 from .capture import browser_lifespan, capture, validate
 from .competitors import research
 from .document import IncompletePage
 from .navigation import LIMIT, discover_pages, home, normalize, policy_for
-from .nlp import encoder
 from .progress import Progress
+from .runtime import COMPACT, inference
 from .seo import audit, keywords, suggest
+
+
+def analyze(*args):
+    from .analysis import analyze as predict
+
+    return predict(*args)
 
 
 class Input(BaseModel):
@@ -70,9 +76,13 @@ def connect():
 
 @asynccontextmanager
 async def lifespan(app):
-    load()
-    encoder()
-    models()
+    if not COMPACT:
+        from .analysis import load
+        from .nlp import encoder
+
+        load()
+        encoder()
+        models()
     with connect() as db:
         db.execute(
             "CREATE TABLE IF NOT EXISTS reports (token text PRIMARY KEY, created timestamptz DEFAULT now(), body jsonb NOT NULL)"
@@ -102,10 +112,34 @@ if frontend:
         allow_headers=["Content-Type"],
     )
 lock = asyncio.Lock()
+_recent = deque()
+
+
+@app.get("/health")
+def readiness():
+    # Render checks this frequently. Let Neon suspend between actual requests.
+    return {"ready": True}
 
 
 @app.middleware("http")
 async def private(request, call_next):
+    if COMPACT and frontend and request.method == "POST":
+        if request.headers.get("origin") != frontend or not request.url.path.endswith(
+            "/stream"
+        ):
+            return JSONResponse(
+                {"detail": "Use the configured application."}, status_code=403
+            )
+        now = time.monotonic()
+        while _recent and now - _recent[0] >= 60:
+            _recent.popleft()
+        if len(_recent) >= 12:
+            return JSONResponse(
+                {"detail": "Please try again in a minute."},
+                status_code=429,
+                headers={"Access-Control-Allow-Origin": frontend},
+            )
+        _recent.append(now)
     if request.method == "POST":
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
             return JSONResponse({"detail": "JSON required."}, status_code=415)
@@ -157,21 +191,24 @@ async def inspect_site(payload, progress):
         progress.mark(0, "running")
         meta = []
         try:
-            async with asyncio.timeout(75):
+            async with asyncio.timeout(210 if COMPACT else 75):
                 shots = await capture(payload.url, ["Desktop"], meta)
             progress.mark(0, "done")
             progress.mark(1, "running")
-            brief = await asyncio.to_thread(suggest, meta[0], shots[0][2])
+            brief = await inference(suggest, meta[0], shots[0][2])
         except IncompletePage as exc:
             raise HTTPException(422, str(exc)) from exc
         except Exception as exc:
+            logging.getLogger(__name__).warning(
+                "Inspection failed (%s)", type(exc).__name__
+            )
             raise HTTPException(
                 422,
                 "Could not inspect this page. Use a public HTTPS page with readable content.",
             ) from exc
         progress.mark(1, "done")
         token = secrets.token_urlsafe(24)
-        if len(drafts) >= 3:
+        if len(drafts) >= (1 if COMPACT else 3):
             drafts.pop(next(iter(drafts)))
         drafts[token] = (
             time.monotonic() + 900,
@@ -275,7 +312,7 @@ async def generate(payload, progress):
                     meta = []
                     shots = await capture(url, [devices[0]], meta, policy=policy)
                     initial[(url, devices[0])] = (shots[0], meta[0])
-                    brief = await asyncio.to_thread(suggest, meta[0], shots[0][2])
+                    brief = await inference(suggest, meta[0], shots[0][2])
                     payload = Request(
                         urls=[url],
                         devices=devices,
@@ -293,7 +330,7 @@ async def generate(payload, progress):
         draft = drafts.get(payload.draft)
         cache = draft[1] if draft and draft[0] > time.monotonic() else initial
         # Capture at most two responsive layouts at once and serialize CPU inference.
-        slots = asyncio.Semaphore(2)
+        slots = asyncio.Semaphore(1 if COMPACT else 2)
         cpu = asyncio.Lock()
         jobs = []
         research_task = None
@@ -355,16 +392,24 @@ async def generate(payload, progress):
                             f"Analyze {device.lower()} visual hierarchy{suffix}",
                         )
 
-                    result = await asyncio.to_thread(
-                        analyze, *shot, payload, hierarchy_started
+                    result = await inference(
+                        analyze, *shot, payload, hierarchy=hierarchy_started
                     )
                 if i == 0:
                     sites[j]["seo"] = audit(meta, keywords(meta)[:6])
                     if j == 0:
                         progress.mark(-4, "running")
-                        research_task = asyncio.create_task(
-                            research(meta, payload, result["industry"], progress)
-                        )
+                        if COMPACT:
+                            research_task = (
+                                meta,
+                                payload,
+                                result["industry"],
+                                progress,
+                            )
+                        else:
+                            research_task = asyncio.create_task(
+                                research(meta, payload, result["industry"], progress)
+                            )
                 views.append(result)
             progress.mark(i, "done", f"{device} maps and hierarchy")
             return views
@@ -387,7 +432,9 @@ async def generate(payload, progress):
                         "audits": [site["seo"] for site in sites] if i == 0 else None,
                     },
                 )
-            sites[0]["seo"] = await research_task
+            sites[0]["seo"] = (
+                await research(*research_task) if COMPACT else await research_task
+            )
             pages = []
             if discovery_task:
                 progress.mark(-1, "running", "Collect internal pages")
@@ -430,7 +477,7 @@ async def generate(payload, progress):
             tasks = [*jobs, *captures.values()]
             if discovery_task:
                 tasks.append(discovery_task)
-            if research_task:
+            if research_task and not COMPACT:
                 tasks.append(research_task)
             for task in tasks:
                 if not task.done():

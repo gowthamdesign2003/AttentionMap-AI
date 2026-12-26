@@ -9,6 +9,7 @@ from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
 from .document import snapshot
+from .runtime import COMPACT
 
 SIZES = {"Desktop": (1440, 900), "Tablet": (820, 1180), "Mobile": (390, 844)}
 
@@ -112,11 +113,22 @@ async def browser_session():
     async with proxy, async_playwright() as pw:
         browser = await pw.chromium.launch(
             chromium_sandbox=True,
+            env={k: v for k, v in os.environ.items() if k != "DATABASE_URL"},
             proxy={
                 "server": f"http://127.0.0.1:{proxy.sockets[0].getsockname()[1]}",
                 "bypass": "<-loopback>",
             },
             args=[
+                *(
+                    [
+                        "--renderer-process-limit=2",
+                        "--disable-gpu",
+                        "--disk-cache-size=1048576",
+                        "--js-flags=--max-old-space-size=64",
+                    ]
+                    if COMPACT
+                    else []
+                ),
                 "--disable-quic",
                 "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
             ],
@@ -130,6 +142,9 @@ async def browser_session():
 @asynccontextmanager
 async def browser_lifespan():
     global _shared
+    if COMPACT:
+        yield
+        return
     async with browser_session() as browser:
         _shared = (asyncio.get_running_loop(), browser, asyncio.Semaphore(3))
         try:
@@ -220,7 +235,9 @@ async def capture(url, devices, evidence=None, *, evidence_only=False, policy=No
                 await page.context.route("**/*", route)
                 await page.context.route_web_socket("**/*", lambda ws: ws.close())
                 response = await page.goto(
-                    url, wait_until="domcontentloaded", timeout=55000 if os.getenv("ATTENTIONMAP_COMPACT") == "1" else 20000
+                    url,
+                    wait_until="domcontentloaded",
+                    timeout=55000 if COMPACT else 20000,
                 )
                 if not response or not response.ok:
                     raise ValueError("The site declined capture.")

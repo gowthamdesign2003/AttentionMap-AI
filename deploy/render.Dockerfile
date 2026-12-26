@@ -7,7 +7,20 @@ RUN grep -E '^(pillow|playwright)==' requirements.txt > capture.txt && \
     pip install --no-cache-dir -r capture.txt && \
     playwright install --with-deps chromium --only-shell && \
     useradd --create-home --uid 10001 capture
-COPY api/__init__.py api/capture.py api/document.py api/
-COPY deploy/render_probe.py .
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 RAYON_NUM_THREADS=1 MALLOC_ARENA_MAX=2 UV_NO_MANAGED_PYTHON=1
+RUN apt-get update && apt-get install -y --no-install-recommends curl && \
+    pip install --no-cache-dir uv==0.14.0
+COPY search/ search/
+RUN python search/install.py && mkdir -p data/search-cache && chown capture data/search-cache
+# KeyBERT uses our local float32 MiniLM adapter instead of installing PyTorch.
+RUN grep -E '^(fastapi|uvicorn|psycopg|psycopg-binary|pydantic|numpy|scipy|scikit-learn|tldextract|httpx|spacy|opencv-python-headless|rich|safetensors|tokenizers|beautifulsoup4|defusedxml|protego|packaging)==|^en-core-web-sm ' requirements.txt > runtime.txt && \
+    uv pip install --system --no-cache -r runtime.txt && \
+    uv pip install --system --no-deps --no-cache keybert==0.9.0
+COPY models/encoder.sha256 models/
+COPY api/setup_encoder.py api/
+RUN python api/setup_encoder.py && python -c "from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS as s;print(*sorted(s),sep=chr(10))" > models/stopwords.txt
+COPY models/industry.npz models/saliency.npz models/
+COPY api/ api/
 USER capture
-CMD ["python", "render_probe.py"]
+RUN python -c "import api.main; from api.analysis import load; load(); from api.business import models; models()"
+CMD ["sh","-c","exec python -m uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-10000} --no-access-log --no-proxy-headers"]

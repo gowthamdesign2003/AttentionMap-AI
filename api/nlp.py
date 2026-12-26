@@ -4,7 +4,8 @@ from hashlib import sha256
 from threading import Lock
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
+from .runtime import COMPACT
 
 # Small, manually authored training corpus. Last item of each class is held out.
 CORPUS = {
@@ -69,6 +70,12 @@ CORPUS = {
 
 @lru_cache
 def encoder():
+    if COMPACT:
+        from .compact import MiniLM
+
+        return MiniLM()
+    from sentence_transformers import SentenceTransformer
+
     return SentenceTransformer("models/encoder", local_files_only=True, device="cpu")
 
 

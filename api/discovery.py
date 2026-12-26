@@ -8,10 +8,8 @@ from urllib.parse import urlsplit
 
 import httpx
 import tldextract
-from sklearn.metrics.pairwise import cosine_similarity
 
 from .capture import validate
-from .nlp import embed
 
 domain = tldextract.TLDExtract(
     suffix_list_urls=(), cache_dir=None, include_psl_private_domains=True
@@ -169,6 +167,10 @@ def similarity(texts, site, details, brief):
     context = " ".join(
         [details["category"], site["title"], site["description"], *details["services"]]
     )
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    from .nlp import embed
+
     vectors = embed([context, brief.business, brief.audience, *texts])
     return cosine_similarity(vectors[3:], vectors[:3]) @ [0.65, 0.22, 0.13]
 

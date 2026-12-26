@@ -2,8 +2,8 @@
 
 import cv2
 import numpy as np
-import torch
 
+from .runtime import COMPACT
 from .vision import N, density, features
 
 
@@ -29,7 +29,6 @@ def alignment(a, b):
     return round(100 * float(np.minimum(density(a), density(b)).sum()), 1)
 
 
-@torch.inference_mode()
 def predict(net, image, vh):
     height = image.shape[0]
     # Anchor the last full-sized crop to the footer, even for a tiny remainder.
@@ -42,8 +41,20 @@ def predict(net, image, vh):
     acc = np.zeros((rows, N), np.float32)
     total = np.zeros((rows, 1), np.float32)
     # The network normalizes each viewport independently along dim=1.
-    batch = torch.stack([features(image[start : start + vh]) for start in starts])
-    predictions = net(batch).exp().numpy().reshape(-1, N, N)
+    if COMPACT:
+        from .compact import cnn
+
+        predictions = (
+            cnn(net, features(image[start : start + vh])) for start in starts
+        )
+    else:
+        import torch
+
+        with torch.inference_mode():
+            batch = torch.stack(
+                [features(image[start : start + vh]) for start in starts]
+            )
+            predictions = net(batch).exp().numpy().reshape(-1, N, N)
     for start, local in zip(starts, predictions):
         lo, hi = round(start * rows / height), round((start + vh) * rows / height)
         values = cv2.resize(local, (N, hi - lo))

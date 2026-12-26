@@ -3,16 +3,22 @@ from functools import lru_cache
 
 import cv2
 import numpy as np
-import torch
 
 from .hierarchy import evaluate
 from .nlp import prioritize
+from .runtime import COMPACT
 from .vision import N, density, model
 from .windows import alignment, goal, opening_goal, predict, summarize
 
 
 @lru_cache
 def load():
+    if COMPACT:
+        return dict(np.load("models/saliency.npz")), dict(
+            np.load("models/industry.npz")
+        )
+    import torch
+
     net = model()
     net.load_state_dict(
         torch.load("models/saliency.pt", map_location="cpu", weights_only=True)

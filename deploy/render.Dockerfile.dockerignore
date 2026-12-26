@@ -1,8 +1,12 @@
 **
 !requirements.txt
 !api/
-!api/__init__.py
-!api/capture.py
-!api/document.py
-!deploy/
-!deploy/render_probe.py
+!api/*.py
+!models/
+!models/encoder.sha256
+!models/industry.npz
+!models/saliency.npz
+!search/
+!search/*.py
+!search/settings.yml
+!search/limiter.toml
