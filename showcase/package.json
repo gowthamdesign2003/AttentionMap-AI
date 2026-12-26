@@ -1,0 +1,24 @@
+{
+  "name": "attentionmap-showcase",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource/instrument-serif": "^6.0.0",
+    "@remotion/cli": "^4.0.551",
+    "@types/react": "^19.3.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551",
+    "typescript": "^7.1.2"
+  },
+  "scripts": {
+    "setup": "mkdir -p public work exports && cp film.tsx.in film.tsx",
+    "check": "tsc --noEmit",
+    "preview": "bash -c 'source paths.sh && CHROME=\"$CHROME\" node preview.mjs'",
+    "render": "bash render.sh Wide Social",
+    "verify": "python3 verify.py Wide Social"
+  }
+}
