@@ -194,10 +194,17 @@ async def snapshot(page, *, evidence_only=False):
                 await dismiss(page)
         else:
             raise IncompletePage("Page kept scrolling or could not reach the footer.")
-        await page.evaluate("""async()=>{
-           await Promise.race([Promise.allSettled([document.fonts.ready,...Array.from(document.images,i=>i.decode())]),new Promise(r=>setTimeout(r,3500))])
+        await page.evaluate("""async compact=>{
+           // Chromium decodes visible tiles on paint. Avoid pinning the whole
+           // document's decoded images in memory on a small server.
+           const ready = i => !compact ? i.decode() : i.complete ? null :
+             new Promise(resolve=>{
+               i.addEventListener('load',resolve,{once:true})
+               i.addEventListener('error',resolve,{once:true})
+             })
+           await Promise.race([Promise.allSettled([document.fonts.ready,...Array.from(document.images,ready)]),new Promise(r=>setTimeout(r,3500))])
            scrollTo(0,0)
-        }""")
+        }""", COMPACT)
         await dismiss(page)
         size = await settled_size(page)
         if size is None:

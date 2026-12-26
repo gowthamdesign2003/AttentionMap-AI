@@ -3,12 +3,13 @@ import ipaddress
 import os
 import socket
 from contextlib import asynccontextmanager
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
-from .document import snapshot
+from .document import IncompletePage, snapshot
 from .runtime import COMPACT
 
 SIZES = {"Desktop": (1440, 900), "Tablet": (820, 1180), "Mobile": (390, 844)}
@@ -123,6 +124,9 @@ async def browser_session():
                     [
                         "--renderer-process-limit=2",
                         "--disable-gpu",
+                        "--enable-low-end-device-mode",
+                        "--num-raster-threads=1",
+                        "--force-gpu-mem-available-mb=32",
                         "--disk-cache-size=1048576",
                         "--js-flags=--max-old-space-size=64",
                     ]
@@ -180,6 +184,24 @@ LINKS = """()=>Array.from(document.querySelectorAll('a[href]')).slice(0,600).map
 }).join('')"""
 
 
+async def limit_memory(page, exceeded, stats=Path('/sys/fs/cgroup/memory.stat')):
+    """Ask Chromium to evict caches before the host has to kill the API."""
+    if not stats.is_file():
+        return
+    session = await page.context.new_cdp_session(page)
+    while True:
+        fields = dict(line.split() for line in stats.read_text().splitlines())
+        used = sum(int(fields.get(k, 0)) for k in ("anon", "shmem", "kernel"))
+        if used > 450 * 1024**2:
+            exceeded.set()
+            await page.context.close()
+            return
+        if used > 350 * 1024**2:
+            await session.send("Memory.simulatePressureNotification", {"level": "critical"})
+            await asyncio.sleep(1)
+        await asyncio.sleep(0.35)
+
+
 async def capture(url, devices, evidence=None, *, evidence_only=False, policy=None):
     validate(url)
     results = []
@@ -193,8 +215,12 @@ async def capture(url, devices, evidence=None, *, evidence_only=False, policy=No
                 service_workers="block",
                 accept_downloads=False,
             )
+            guard = None
+            exceeded = asyncio.Event()
             try:
                 page = await context.new_page()
+                if COMPACT:
+                    guard = asyncio.create_task(limit_memory(page, exceeded))
                 page.context.on(
                     "page", lambda extra: asyncio.create_task(extra.close())
                 )
@@ -291,5 +317,10 @@ async def capture(url, devices, evidence=None, *, evidence_only=False, policy=No
                     evidence.append(meta)
 
             finally:
+                if guard:
+                    guard.cancel()
+                    await asyncio.gather(guard, return_exceptions=True)
+                    if exceeded.is_set():
+                        raise IncompletePage("This page exceeds the demo memory limit. Try a lighter page.")
                 await context.close()
     return results

@@ -119,7 +119,19 @@ With Node 24 and the root npm dependencies installed, run `node build-netlify.mj
 
 For live analysis, provision the isolated backend described above first. Configure its authenticated HTTPS gateway for streaming POST responses, OPTIONS preflight and the existing request limits. Set `ATTENTIONMAP_FRONTEND_ORIGIN` on FastAPI to the exact HTTPS origin of the deployed site, without a trailing slash. This enables browser access for that origin only. Origin checks do not authenticate users. Keep the service private behind access controls. Set `NEXT_PUBLIC_API_ORIGIN` to the HTTPS gateway origin without a path or trailing slash when rebuilding the frontend, then redeploy. This value is public. Never put credentials in it. Verify capture, streaming updates and shared reports from the deployed origin before inviting users.
 
-### Private Mac demo on Netlify
+### Free cloud demo
+
+The [Netlify app](https://attentionmap-ai.netlify.app/) connects directly to the Render API over HTTPS. Neon PostgreSQL stores reports. No local launcher is needed.
+
+1. On Render, use a Free Docker web service with the repository root as build context, `deploy/render.Dockerfile`, one worker and health path `/health`. Set `ATTENTIONMAP_FRONTEND_ORIGIN=https://attentionmap-ai.netlify.app` and store the SSL-enabled Neon connection string as a private `DATABASE_URL` on Render only.
+2. Deploy manually after backend updates. Check `/api/health` for database connectivity. The lightweight `/health` route lets the database sleep.
+3. Build with `NEXT_PUBLIC_API_ORIGIN=https://attentionmap-ai-api.onrender.com node build-netlify.mjs`. Publish the printed output directory to the existing Netlify project. In a fresh browser, analyze a small public page, generate a report and reload its saved link.
+
+The Docker image enables `ATTENTIONMAP_COMPACT=1`. It processes one job at a time, captures PNG strips and releases Chromium before running the trained CNN and MiniLM in separate short-lived float32 inference processes. Run `pytest tests/test_compact.py` with the local models installed to compare against the full runtime. Keep the exported saliency weights in sync with the training checkpoint.
+
+Allow for cold starts and sequential device analysis. Large or script-heavy pages can exceed the 512 MB service limit. Search providers may decline automated requests. Use only public, non-sensitive data. The demo limits streaming POST requests to 12 starts per minute across the instance. The origin filter does not prevent direct API clients from consuming quotas. Monitor Render workspace hours, bandwidth, build minutes, Neon storage and compute, and Netlify credits. Use authenticated access and network isolation before wider production use.
+
+### Optional private Mac demo (separate frontend build)
 
 After local setup, double-click **Start Private Demo.command** in Finder. It starts missing services and opens [the private launcher](http://127.0.0.1:8310/) on this Mac. Keep the Mac awake and the launcher terminal open. If the browser requests local network access, allow it for attentionmap-ai.netlify.app. If your browser blocks loopback connections, use the [local workspace](http://127.0.0.1:3100/) instead. Press Ctrl+C in the launcher terminal to stop services it started. Existing services are reused and left running.
 

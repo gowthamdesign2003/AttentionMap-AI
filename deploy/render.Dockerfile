@@ -20,6 +20,8 @@ COPY models/encoder.sha256 models/
 COPY api/setup_encoder.py api/
 RUN python api/setup_encoder.py && python -c "from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS as s;print(*sorted(s),sep=chr(10))" > models/stopwords.txt
 COPY models/industry.npz models/saliency.npz models/
+# SearXNG checks for git metadata even when installed from a source archive.
+RUN apt-get update && apt-get install -y --no-install-recommends git
 COPY api/ api/
 USER capture
 RUN python -c "import api.main; from api.analysis import load; load(); from api.business import models; models()"

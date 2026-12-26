@@ -45,3 +45,19 @@ def test_network():
 def test_nonpublic(url):
     with pytest.raises(ValueError):
         validate(url)
+
+
+def test_compact_memory_limit(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from api.capture import limit_memory
+
+    stats = tmp_path / "memory.stat"
+    stats.write_text("anon 420000000\nshmem 60000000\nfile 20000000\n")
+    page = SimpleNamespace(context=AsyncMock())
+    exceeded = asyncio.Event()
+    asyncio.run(limit_memory(page, exceeded, stats))
+    assert exceeded.is_set()
+    page.context.close.assert_awaited_once()
