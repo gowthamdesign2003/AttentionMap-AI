@@ -1,0 +1,8 @@
+**
+!requirements.txt
+!api/
+!api/__init__.py
+!api/capture.py
+!api/document.py
+!deploy/
+!deploy/render_probe.py

@@ -8,7 +8,6 @@ from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
 from .document import snapshot
-from .seo import EVIDENCE
 
 SIZES = {"Desktop": (1440, 900), "Tablet": (820, 1180), "Mobile": (390, 844)}
 
@@ -236,6 +235,8 @@ async def capture(url, devices, evidence=None, *, evidence_only=False, policy=No
                 if snap is not None:
                     results.append((device, *snap))
                 if evidence is not None:
+                    from .seo import EVIDENCE
+
                     meta = await page.evaluate(EVIDENCE)
                     validate(meta["url"])
                     meta["noindex"] |= (
