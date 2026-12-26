@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Recording browser</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeedf2;color:#28283d;font:18px system-ui}
+header{display:flex;align-items:center;gap:8px;height:68px;padding:10px 18px}
+button,input{font:inherit;color:inherit;border:0;border-radius:12px;background:transparent;padding:10px 26px;height:46px}
+button[aria-selected=true],input{background:white;box-shadow:0 1px 4px #13133011}
+input{flex:1;margin-left:20px;border-radius:24px}
+webview{height:calc(100vh - 68px);width:100%;position:absolute;top:68px}
+</style>
+<header><button>ioes.in</button><button>AttentionMap AI</button><input id="bar" aria-label="Address"></header>
+<webview src="https://ioes.in/"></webview><webview src="https://attentionmap-ai.netlify.app/"></webview>
+<script>
+const tabs=[...document.querySelectorAll('button')],views=[...document.querySelectorAll('webview')],ready=new Set();
+let active=0;
+function select(i){
+ active=i;
+ views.forEach((v,k)=>{v.style.visibility=i===k?'visible':'hidden';tabs[k].setAttribute('aria-selected',i===k)});
+ bar.value=ready.has(i)?views[i].getURL():views[i].src;
+}
+views.forEach((v,i)=>{
+ tabs[i].onclick=()=>select(i);
+ v.addEventListener('dom-ready',()=>{ready.add(i);select(active)});
+ v.addEventListener('did-navigate',e=>{if(active===i)bar.value=e.url});
+});
+bar.onkeydown=e=>{if(e.key==='Enter'&&bar.value.startsWith('https://'))views[active].loadURL(bar.value)};
+select(0);
+</script>

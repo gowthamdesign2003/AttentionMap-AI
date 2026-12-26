@@ -1,134 +1,132 @@
 1
-00:00:00,250 --> 00:00:04,350
-Can students find a free consultation on this
-website?
+00:00:00,730 --> 00:00:02,390
+Can visitors spot the next step?
 
 2
-00:00:04,700 --> 00:00:09,500
-I'll enter ioes.in and click Analyze Website.
+00:00:03,250 --> 00:00:07,900
+Copy the homepage address, paste it into
+AttentionMap AI, and click Analyze.
 
 3
-00:00:09,900 --> 00:00:13,650
-AttentionMap captures the full page. I've
-shortened the wait here.
+00:00:08,350 --> 00:00:12,650
+Designers, developers and businesses can
+check what stands out across the page.
 
 4
-00:00:14,000 --> 00:00:17,950
-Language processing picks out study abroad
-counselling and visa support.
+00:00:13,560 --> 00:00:15,800
+The site’s content gives us a starting brief.
 
 5
-00:00:18,250 --> 00:00:22,600
-I'll narrow the audience to students in India
-planning to study abroad.
+00:00:17,050 --> 00:00:19,200
+Refine the audience, then choose a goal.
 
 6
-00:00:23,000 --> 00:00:26,600
-Free Consultation gives us a clear goal to
-test.
+00:00:20,550 --> 00:00:23,150
+Here, it’s booking a free consultation.
 
 7
-00:00:27,000 --> 00:00:31,700
-I'll generate the report for all three screen
-sizes and review results as they arrive.
+00:00:23,600 --> 00:00:27,850
+Generate the report for three screen sizes.
+I’ve shortened the wait.
 
 8
-00:00:32,000 --> 00:00:36,900
-The homepage scores ninety-four out of a
-hundred on the SEO checklist.
+00:00:28,200 --> 00:00:32,400
+The homepage earns ninety-four out of a
+hundred on the SEO audit.
 
 9
-00:00:37,200 --> 00:00:39,950
-Search ranking is still unverified.
+00:00:32,800 --> 00:00:35,650
+Search rankings still need verification.
 
 10
-00:00:40,250 --> 00:00:44,700
-One fix stands out. Use an H2 for the deposit
-refund article.
+00:00:36,000 --> 00:00:39,550
+One quick fix? Give the refund article a
+proper subheading.
 
 11
-00:00:45,100 --> 00:00:50,800
-Predicted Attention estimates what catches
-the eye. It's a model prediction, not eye
-tracking.
+00:00:40,000 --> 00:00:44,600
+Predicted Attention estimates what draws the
+eye. It doesn’t track real visitors.
 
 12
-00:00:51,200 --> 00:00:56,650
-First Impression isolates the opening screen.
-Full Page lets us explore each section.
+00:00:45,820 --> 00:00:48,730
+Check the first screen, then explore the rest
+of the page.
 
 13
-00:00:57,000 --> 00:01:01,100
-Desired Attention shows what matters most for
-our consultation goal.
+00:00:49,950 --> 00:00:53,400
+Desired Attention highlights content that
+supports our goal.
 
 14
-00:01:01,500 --> 00:01:05,950
-The gap suggests students might overlook the
-consultation link.
+00:00:53,850 --> 00:00:58,250
+The gap suggests a change worth testing. Make
+the consultation link easier to spot.
 
 15
-00:01:06,200 --> 00:01:10,800
-I'll fade the overlay and zoom in to see what
-competes with it.
+00:00:58,750 --> 00:01:02,350
+Fade the overlay and zoom in to see what’s
+competing with it.
 
 16
-00:01:11,200 --> 00:01:16,000
-Visual Hierarchy uses computer vision to
-check contrast, spacing and clutter.
+00:01:02,850 --> 00:01:06,650
+Visual Hierarchy checks contrast, spacing and
+clutter.
 
 17
-00:01:16,400 --> 00:01:21,600
-Clicking a recommendation takes me straight
-to the LinkedIn link and its contrast issue.
+00:01:07,000 --> 00:01:11,050
+Select a recommendation to find the exact
+issue on the page.
 
 18
-00:01:22,000 --> 00:01:25,500
-Red outlines flag the most urgent changes.
+00:01:11,500 --> 00:01:13,750
+Start with the elements marked in red.
 
 19
-00:01:25,900 --> 00:01:30,200
-I'll open Our Services to analyze it
-alongside the homepage.
+00:01:15,050 --> 00:01:18,600
+Open Our Services to see how another page
+performs.
 
 20
-00:01:30,600 --> 00:01:36,000
-The homepage leads on SEO. Both pages draw
-similar attention to their goals.
+00:01:19,000 --> 00:01:23,700
+The homepage leads on SEO, but attention
+alignment is nearly identical.
 
 21
-00:01:36,400 --> 00:01:41,900
-Switching to tablet and mobile reveals how
-each layout changes what stands out.
+00:01:24,100 --> 00:01:29,500
+Switch between desktop, tablet and mobile to
+check how the layout shifts attention.
 
 22
-00:01:42,300 --> 00:01:46,600
+00:01:30,000 --> 00:01:34,300
 AttentionMap finds similar businesses and
-checks their sites against the same criteria.
+compares their sites using the same
+checklist.
 
 23
-00:01:47,000 --> 00:01:52,100
-Glion Overseas scores lower overall, but its
-headings follow a clearer order.
+00:01:34,750 --> 00:01:38,250
+This competitor scores lower, yet organizes
+its headings better.
 
 24
-00:01:52,500 --> 00:01:53,850
-I can share the report
+00:01:39,100 --> 00:01:40,700
+Share the findings with your team.
 
 25
-00:01:55,700 --> 00:01:58,250
-or compare two designs side by side
+00:01:41,650 --> 00:01:45,750
+Compare two designs against one goal to keep
+the test consistent.
 
 26
-00:02:00,200 --> 00:02:01,600
-using the same goal.
+00:01:46,550 --> 00:01:50,120
+Side by side, it’s easier to decide what to
+change.
 
 27
-00:02:05,000 --> 00:02:09,300
-History keeps both reports handy for the next
-design review.
+00:01:50,700 --> 00:01:54,300
+Reopen past reports from History to review
+your decisions.
 
 28
-00:02:09,700 --> 00:02:14,250
-All the machine learning runs locally on the
-server, without external AI keys.
+00:01:54,760 --> 00:01:57,850
+The analysis runs without external AI keys.

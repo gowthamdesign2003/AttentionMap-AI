@@ -11,6 +11,7 @@ const events:Row[]=readFileSync('work/final/take.jsonl','utf8').trim().split('\n
 const footage=events.filter(e=>e[0]==='frame').sort((a,b)=>a[2]-b[2]);
 const moves=events.filter(e=>e[0]==='move')
 const marks=Object.fromEntries(events.filter(e=>e[0]==='mark').map(e=>[e[1],e[2]]))
+const intro:number[][]=JSON.parse(readFileSync('work/intro/cursor.json','utf8'));
 const out=[];
 let fr=0,mo=-1;
 for(let i=0;i<shots.length-1;i++){
@@ -21,15 +22,24 @@ for(let i=0;i<shots.length-1;i++){
  const before=shots[Math.max(i-1,0)]
  for(let n=Math.round(start*30);n<Math.round(stop*30);n++){
     const dt=n/30-start;
+    if(key==='start'){
+       // Keep the first 90 recorded scroll positions on consecutive frames.
+       const frame=n<90?n:Math.min(intro.length-1,90+Math.floor((n-90)*(intro.length-90)/(span*30-90)));
+       const [mx,my]=intro[frame];
+       const focus=motion(dt,2.32,3.45,0,1);
+       const tab=motion(dt,4.66,5.9,0,1);
+       const z=1+focus*.72-tab*.29;
+       out.push(['../intro/'+frame+'.jpg',z,85*focus+325*tab,241*tab,mx,my]);
+       continue;
+    }
     const len=hi-lo;
     // Preserve real motion around the actions. Trim dead time from long jobs.
     let source=dt*len/span
-    if(key==='start')source=Math.max(0,dt-span+len)
-    else if(key==='compare')source=dt<span*.8?dt*6.75/(span*.8):len-(span-dt)*1.6
+    if(key==='compare')source=dt<span*.8?dt*6.75/(span*.8):len-(span-dt)*1.6
     else if(key==='compareBrief')source=dt<span*.9?dt*6.25/(span*.9):len-(span-dt)*2
     else if(key==='pages')source=dt<2.72?dt:len-(span-dt)
     else if(key==='partial')source=dt<span*.52?dt*3:len-(span-dt)*2
-    else if(key==='analyze')source=dt<3.6?dt:len-(span-dt)
+    else if(key==='analyze')source=dt<2.35?2.2+dt:len-(span-dt)
     else if(key==='summary')source=Math.min(dt*.27,len-.06)
     else if(len>span+1) {
        const lead=Math.min(1.65,span*.37), end=Math.min(1.25,span*.32);

@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import sys
 import textwrap
 import wave
 from pathlib import Path
@@ -23,9 +24,7 @@ def stamp(t):
 
 # Normalize the whole performance once so short phrases retain their dynamics.
 tracks = json.loads(Path("ioes-voice.json").read_text())
-names = {row[1] for row in tracks}
-assert len(names) == 1
-(path,) = work.glob(names.pop() + ".wav")
+(path,) = work.glob(tracks["file"] + ".wav")
 data = subprocess.check_output(
     [
         ff, "-v", "error", "-i", str(path),
@@ -35,7 +34,7 @@ data = subprocess.check_output(
 )
 take = np.frombuffer(data, dtype="<i2").reshape(-1, 2)
 previous = 0
-for at, name, start, stop, lines in tracks:
+for at, start, stop in tracks["edits"]:
     samples = take[round(start * rate) : round(stop * rate)].copy()
     assert abs(len(samples) / rate - (stop - start)) < 0.04
     fade = np.linspace(0, 1, 720)[:, None]
@@ -45,14 +44,18 @@ for at, name, start, stop, lines in tracks:
     assert offset >= previous
     previous = offset + len(samples)
     mix[offset:previous] = samples
-    for a, b, text in lines:
-        assert start <= a < b <= stop, text
-        timing = f"{stamp(at + a - start)} --> {stamp(at + b - start)}"
-        captions.append(f"{len(captions) + 1}\n{timing}\n{textwrap.fill(text, 45)}\n")
+previous = 0
+for a, b, text in tracks["captions"]:
+    assert previous <= a < b <= duration, text
+    previous = b
+    timing = f"{stamp(a)} --> {stamp(b)}"
+    captions.append(f"{len(captions) + 1}\n{timing}\n{textwrap.fill(text, 45)}\n")
 with wave.open("work/ioes-mix.wav", "wb") as wav:
     wav.setparams((2, 2, rate, len(mix), "NONE", ""))
     wav.writeframes(mix.tobytes())
 Path("exports/AttentionMap-AI-IOES.en.srt").write_text("\n".join(captions))
+if "--listen" in sys.argv:
+    sys.exit(0)
 subprocess.run(
     [
         ff,

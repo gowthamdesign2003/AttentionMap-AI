@@ -20,12 +20,15 @@ pointer = np.array(
 def frames(indices):
     last = None
     rendered = None
+    last_intro = None
     for n in indices:
         name, z, left, top, x, y = plan[n]
         state = (name, round(z, 6), round(left, 3), round(top, 3), round(x), round(y))
         if state != last:
             if last is None or name != last[0]:
                 src = cv2.imread(str(work / "final" / name))
+                if name.startswith("../intro/") and src.shape[:2] != (1080, 1920):
+                    src = cv2.resize(src, (1920, 1080), interpolation=cv2.INTER_AREA)
                 assert src.shape == (1080, 1920, 3)
             if z == 1:
                 rendered = src.copy()
@@ -40,7 +43,12 @@ def frames(indices):
             cv2.polylines(rendered, [points], True, (255, 255, 255), 4, cv2.LINE_AA)
             cv2.fillPoly(rendered, [points], (31, 23, 22), cv2.LINE_AA)
             last = state
-        yield n, rendered
+        if n == 242:
+            last_intro = rendered
+        if 243 <= n < 249 and last_intro is not None:
+            yield n, cv2.addWeighted(last_intro, (249-n)/7, rendered, (n-242)/7, 0)
+        else:
+            yield n, rendered
 
 
 if "--check" in sys.argv:
