@@ -2,6 +2,12 @@
 
 An 86-second, 30 fps product film by Gowtham L. Both edits use the same English narration, timed text and original ambient score. The wide master is 1920 × 1080 and the social master is 1080 × 1350. Both use H.264 and stereo AAC with the MP4 index at the beginning.
 
+## Downloads
+
+- [Landscape video · 1920 × 1080](https://github.com/gowthamdesign2003/AttentionMap-AI/raw/refs/heads/main/showcase/exports/AttentionMap-AI-Wide.mp4)
+- [Social video · 1080 × 1350](https://github.com/gowthamdesign2003/AttentionMap-AI/raw/refs/heads/main/showcase/exports/AttentionMap-AI-Social.mp4)
+- [English subtitles](exports/AttentionMap-AI.en.srt)
+
 ## Production
 
 The edit follows the Beginner’s Guide objective on Python.org. The opening uses the product's focus mark and wordmark. Playwright recorded the local website analysis, then opened a saved report for the same site and goal with its About page already analyzed. Loading time is compressed. The report footage uses the saved analysis consistently. The cursor, camera, titles and captions are editorial layers. The underlying screens are actual application captures.
@@ -10,7 +16,7 @@ The film compares the guide region across predicted attention, desired attention
 
 ## Reproduce this edit on Apple Silicon
 
-Work inside `showcase/`. The local production kit contains the recorded assets, voice and music. Git tracks the edit, script, capture tools and dependency lock. The media, private continuation files, temporary files and final exports stay out of Git. Keep the kit to reproduce the exact recorded session even after its share link expires.
+Work inside `showcase/`. The local production kit contains the recorded assets, voice and music. Git tracks the edit, script, capture tools and dependency lock. The two finished videos and English subtitles are in `exports/`. The production kit, raw recordings, private continuation files and temporary files stay out of Git. Keep the kit to reproduce the exact recorded session even after its share link expires.
 
 1. Install Node 24 and the project's Playwright Chromium. Run `npm ci` then `npm run setup`. Setup copies the Remotion TypeScript source `film.tsx.in` to `film.tsx` so the main Next.js build has no dependency on film packages in a clean checkout.
 2. Keep the supplied `public/` frames, `work/page*.webm`, `work/narration.wav` and `work/score.wav`. Run `bash prepare.sh` to extract the progress sequences, copy fonts and create the 48 kHz mix. The original score has a quiet tail, so the mix crossfades two excerpts over four seconds.

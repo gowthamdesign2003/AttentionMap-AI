@@ -1,5 +1,8 @@
 node_modules/
 work/
 public/
-exports/
+exports/*
+!exports/AttentionMap-AI-Wide.mp4
+!exports/AttentionMap-AI-Social.mp4
+!exports/AttentionMap-AI.en.srt
 film.tsx

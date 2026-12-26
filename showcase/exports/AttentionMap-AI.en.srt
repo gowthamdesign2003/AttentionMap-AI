@@ -1,0 +1,99 @@
+1
+00:00:00,400 --> 00:00:02,900
+A beautiful website can still hide
+
+2
+00:00:03,000 --> 00:00:06,200
+the one thing you want people to do.
+
+3
+00:00:07,000 --> 00:00:09,600
+Meet AttentionMap AI.
+
+4
+00:00:10,300 --> 00:00:13,300
+Let's try it on Python.org.
+
+5
+00:00:14,000 --> 00:00:15,500
+Enter the address.
+
+6
+00:00:15,600 --> 00:00:18,250
+Local language models suggest
+
+7
+00:00:18,250 --> 00:00:20,400
+who the site serves, and why.
+
+8
+00:00:20,700 --> 00:00:24,600
+Here, we want newcomers to find the beginner's guide.
+
+9
+00:00:25,100 --> 00:00:28,800
+A deep learning model predicts what might catch the eye.
+
+10
+00:00:29,100 --> 00:00:32,700
+These are estimates. No one's eye movements were recorded.
+
+11
+00:00:33,200 --> 00:00:37,300
+Desired attention shows what matters for our goal.
+
+12
+00:00:37,700 --> 00:00:41,600
+The gap highlights where the prediction falls short.
+
+13
+00:00:42,000 --> 00:00:46,300
+Switch to the About page, and the analysis changes with it.
+
+14
+00:00:46,800 --> 00:00:50,700
+Computer vision looks for clutter around each element.
+
+15
+00:00:51,000 --> 00:00:54,600
+Select a recommendation to see exactly where to add space.
+
+16
+00:00:55,000 --> 00:00:58,600
+Then check how the layout holds up on mobile.
+
+17
+00:00:59,100 --> 00:01:02,700
+The SEO audit flags specific changes to test.
+
+18
+00:01:03,000 --> 00:01:06,050
+Automatic search finds potential competitors
+
+19
+00:01:06,050 --> 00:01:07,590
+and compares their pages
+
+20
+00:01:07,600 --> 00:01:09,700
+using the same checklist.
+
+21
+00:01:10,100 --> 00:01:12,400
+The machine learning runs locally,
+
+22
+00:01:12,400 --> 00:01:14,500
+without external AI keys.
+
+23
+00:01:15,000 --> 00:01:17,650
+Now your team can decide what to change first,
+
+24
+00:01:17,650 --> 00:01:19,900
+and what to test with users.
+
+25
+00:01:21,200 --> 00:01:23,800
+Design with intelligence.
