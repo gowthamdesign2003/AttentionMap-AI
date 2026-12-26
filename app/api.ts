@@ -13,9 +13,15 @@ export function connectDemo() {
 }
 
 export async function apiFetch(path: string, init?: RequestInit) {
-  const origin = process.env.NEXT_PUBLIC_API_ORIGIN || "";
-  if (process.env.NEXT_PUBLIC_STATIC_SITE !== "true" || origin)
-    return fetch(origin + "/api/" + path, init);
+  if (process.env.NEXT_PUBLIC_API_ORIGIN)
+    return fetch(process.env.NEXT_PUBLIC_API_ORIGIN + "/api/" + path, {
+      ...init,
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+    });
+  if (process.env.NEXT_PUBLIC_STATIC_SITE !== "true")
+    return fetch("/api/" + path, init);
 
   const key = sessionStorage.getItem("mac-demo");
   if (!key)
