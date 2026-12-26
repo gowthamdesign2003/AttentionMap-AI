@@ -10,7 +10,7 @@ from playwright.async_api import Error as BrowserError
 from playwright.async_api import async_playwright
 
 from .document import IncompletePage, snapshot
-from .runtime import COMPACT
+from .runtime import COMPACT, release_buffers
 
 SIZES = {"Desktop": (1440, 900), "Tablet": (820, 1180), "Mobile": (390, 844)}
 
@@ -110,6 +110,8 @@ _shared = None
 
 @asynccontextmanager
 async def browser_session():
+    if COMPACT:
+        await asyncio.to_thread(release_buffers)
     proxy = await asyncio.start_server(tunnel, "127.0.0.1", 0)
     async with proxy, async_playwright() as pw:
         browser = await pw.chromium.launch(
@@ -189,6 +191,7 @@ async def limit_memory(page, exceeded, stats=Path('/sys/fs/cgroup/memory.stat'))
     if not stats.is_file():
         return
     session = await page.context.new_cdp_session(page)
+    next_pressure = 0
     while True:
         fields = dict(line.split() for line in stats.read_text().splitlines())
         used = sum(int(fields.get(k, 0)) for k in ("anon", "shmem", "kernel"))
@@ -196,10 +199,17 @@ async def limit_memory(page, exceeded, stats=Path('/sys/fs/cgroup/memory.stat'))
             exceeded.set()
             await page.context.close()
             return
-        if used > 350 * 1024**2:
-            await session.send("Memory.simulatePressureNotification", {"level": "critical"})
-            await asyncio.sleep(1)
-        await asyncio.sleep(0.35)
+        now = asyncio.get_running_loop().time()
+        if used > 315 * 1024**2 and now >= next_pressure:
+            next_pressure = now + 2
+            try:
+                await session.send(
+                    "Memory.simulatePressureNotification", {"level": "critical"}
+                )
+            except BrowserError:
+                # A renderer swap must not disable the host memory cutoff.
+                pass
+        await asyncio.sleep(0.25)
 
 
 async def capture(url, devices, evidence=None, *, evidence_only=False, policy=None):

@@ -9,6 +9,19 @@ from pathlib import Path
 COMPACT = os.getenv("ATTENTIONMAP_COMPACT") == "1"
 
 
+def release_buffers():
+    """Drop finished request cycles and return free glibc arenas before capture."""
+    import ctypes
+    import gc
+    import sys
+
+    gc.collect()
+    if sys.platform == "linux":
+        trim = getattr(ctypes.CDLL(None), "malloc_trim", None)
+        if trim is not None:
+            trim(0)
+
+
 def _child(pipe, function, args, notify):
     # The parent alone accesses PostgreSQL.
     os.environ.pop("DATABASE_URL", None)

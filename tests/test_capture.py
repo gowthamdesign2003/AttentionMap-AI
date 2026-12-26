@@ -61,3 +61,26 @@ def test_compact_memory_limit(tmp_path):
     asyncio.run(limit_memory(page, exceeded, stats))
     assert exceeded.is_set()
     page.context.close.assert_awaited_once()
+
+
+def test_memory_guard_survives_pressure_error(tmp_path):
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from api.capture import BrowserError, limit_memory
+
+    stats = tmp_path / "memory.stat"
+    stats.write_text("anon 340000000\nfile 200000000\n")
+
+    async def pressure(command, params):
+        assert command == "Memory.simulatePressureNotification"
+        stats.write_text("anon 480000000\n")
+        raise BrowserError("Renderer swapped")
+
+    context = AsyncMock()
+    context.new_cdp_session.return_value = SimpleNamespace(send=pressure)
+    exceeded = asyncio.Event()
+    asyncio.run(asyncio.wait_for(limit_memory(SimpleNamespace(context=context), exceeded, stats), 2))
+    assert exceeded.is_set()
+    context.close.assert_awaited_once()

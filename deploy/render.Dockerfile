@@ -23,6 +23,8 @@ COPY models/industry.npz models/saliency.npz models/
 # SearXNG checks for git metadata even when installed from a source archive.
 RUN apt-get update && apt-get install -y --no-install-recommends git
 COPY api/ api/
+# Return large freed request buffers to Linux even after repeated report reads.
+ENV MALLOC_TRIM_THRESHOLD_=131072 MALLOC_MMAP_THRESHOLD_=131072
 USER capture
 RUN python -c "import api.main; from api.analysis import load; load(); from api.business import models; models()"
 CMD ["sh","-c","exec python -m uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-10000} --no-access-log --no-proxy-headers"]

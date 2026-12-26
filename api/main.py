@@ -191,7 +191,7 @@ async def inspect_site(payload, progress):
         progress.mark(0, "running")
         meta = []
         try:
-            async with asyncio.timeout(210 if COMPACT else 75):
+            async with asyncio.timeout(300 if COMPACT else 75):
                 shots = await capture(payload.url, ["Desktop"], meta)
             progress.mark(0, "done")
             progress.mark(1, "running")
@@ -304,7 +304,7 @@ async def generate(payload, progress):
             devices = nav["devices"]
             progress.mark(0, "running", "Check crawl permissions")
             try:
-                async with asyncio.timeout(100):
+                async with asyncio.timeout(300 if COMPACT else 100):
                     policy = await policy_for(url)
                     progress.mark(
                         0, "running", "Capture page and identify its audience"
@@ -342,7 +342,7 @@ async def generate(payload, progress):
             if key in cache:
                 return cache[key]
             evidence = []
-            async with asyncio.timeout(165):
+            async with asyncio.timeout(300 if COMPACT else 165):
                 shots = (
                     await capture(url, [device], evidence, policy=policy)
                     if policy

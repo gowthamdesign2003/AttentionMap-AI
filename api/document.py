@@ -138,8 +138,10 @@ async def strip_capture(page, size):
 
     chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
     compressor = zlib.compressobj(1)
-    for y in range(0, height, vh):
-        h = min(vh, height - y)
+    # Bound transient PNG, decoded RGB and Playwright transport buffers.
+    strip = min(vh, max(1, 720_000 // width))
+    for y in range(0, height, strip):
+        h = min(strip, height - y)
         data = await page.screenshot(
             full_page=True,
             clip={"x": 0, "y": y, "width": width, "height": h},
@@ -150,11 +152,13 @@ async def strip_capture(page, size):
         with Image.open(BytesIO(data)) as tile:
             if tile.size != (width, h):
                 raise IncompletePage("Page dimensions changed during capture.")
-            pixels = tile.convert("RGB").tobytes()
+            pixels = tile.tobytes() if tile.mode == "RGB" else tile.convert("RGB").tobytes()
+        del data
         for start in range(0, len(pixels), 3 * width):
             encoded = compressor.compress(b"\0" + pixels[start : start + 3 * width])
             if encoded:
                 chunk(b"IDAT", encoded)
+        del pixels
     chunk(b"IDAT", compressor.flush())
     chunk(b"IEND", b"")
     return output.getvalue()
