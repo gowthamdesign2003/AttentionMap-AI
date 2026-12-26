@@ -1,5 +1,5 @@
 "use client";
-import { apiFetch } from "./api";
+import { apiFetch, connectDemo } from "./api";
 import { useEffect, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import {
@@ -47,6 +47,7 @@ export default function Home() {
     [report, show] = useState<Report | null>(null),
     [history, save] = useState<Entry[]>([]);
   useEffect(() => {
+    connectDemo();
     try {
       const entries: Entry[] = JSON.parse(
         localStorage.getItem("reports") || "[]",
