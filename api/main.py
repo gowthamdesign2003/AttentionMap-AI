@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -84,6 +85,22 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None)
+frontend = os.getenv("ATTENTIONMAP_FRONTEND_ORIGIN")
+if frontend:
+    parsed = urlsplit(frontend)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or frontend != "https://" + parsed.netloc
+    ):
+        raise ValueError("Expected a single HTTPS frontend origin without a path")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[frontend],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
 lock = asyncio.Lock()
 
 
@@ -97,7 +114,9 @@ async def private(request, call_next):
             return JSONResponse(
                 {"detail": "Request too large or missing length."}, status_code=413
             )
-        if request.headers.get("sec-fetch-site") == "cross-site":
+        if request.headers.get("sec-fetch-site") == "cross-site" and (
+            not frontend or request.headers.get("origin") != frontend
+        ):
             return JSONResponse(
                 {"detail": "Cross-site requests disabled."}, status_code=403
             )

@@ -112,3 +112,9 @@ Run the build above under an unprivileged account with sandboxed Chromium, a ded
 For remote access, place the web port behind an authenticated TLS reverse proxy. Set a 420 second upstream timeout, request limits and rate limits. Keep report URLs out of access logs. Isolate capture from internal networks and host secrets with outbound firewall rules before allowing untrusted users. The application restricts Chromium to HTTPS via a public IPv4 CONNECT proxy and blocks service workers, popups and WebSockets. It has no built-in user accounts or tenant isolation.
 
 Submit only non-sensitive public URLs. Reports include URLs, screenshots, objective and derived findings. Anyone with network access and the random link can read a report for 30 days. Expired rows are purged on the next successful analysis. Browser history stores up to 40 links. Loopback links work on this computer only.
+
+### Netlify frontend
+
+With Node 24 and the root npm dependencies installed, run `node build-netlify.mjs`. Deploy only the printed `out` directory to Netlify. Without a backend address this builds a UI preview with analysis offline. The regular local Next.js server still proxies requests to loopback.
+
+For live analysis, provision the isolated backend described above first. Configure its authenticated HTTPS gateway for streaming POST responses, OPTIONS preflight and the existing request limits. Set `ATTENTIONMAP_FRONTEND_ORIGIN` on FastAPI to the exact HTTPS origin of the deployed site, without a trailing slash. This enables browser access for that origin only. Origin checks do not authenticate users. Keep the service private behind access controls. Set `NEXT_PUBLIC_API_ORIGIN` to the HTTPS gateway origin without a path or trailing slash when rebuilding the frontend, then redeploy. This value is public. Never put credentials in it. Verify capture, streaming updates and shared reports from the deployed origin before inviting users.

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "./api";
 import { useEffect, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import {
@@ -59,7 +60,7 @@ export default function Home() {
     const token = new URLSearchParams(location.search).get("report");
     if (token) {
       wait(true);
-      fetch("/api/report/" + encodeURIComponent(token))
+      apiFetch("report/" + encodeURIComponent(token))
         .then(async (r) => {
           if (!r.ok) throw Error();
           show(await r.json());
@@ -82,7 +83,7 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
   async function saved(token: string): Promise<Report> {
-    const response = await fetch("/api/report/" + token);
+    const response = await apiFetch("report/" + token);
     if (!response.ok) throw Error("This saved page is no longer available.");
     return response.json();
   }

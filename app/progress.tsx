@@ -1,3 +1,4 @@
+import { apiFetch } from "./api";
 import {
   Check,
   Circle,
@@ -85,7 +86,7 @@ export async function stream<T>(
   body: unknown,
   onEvent: (message: Message) => void,
 ): Promise<T> {
-  const response = await fetch("/api/" + path + "/stream", {
+  const response = await apiFetch(path + "/stream", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
