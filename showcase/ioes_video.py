@@ -44,44 +44,10 @@ def frames(indices):
 
 
 if "--check" in sys.argv:
-    grid = np.full((7 * 190, 4 * 338, 3), 255, np.uint8)
-    for i, (n, img) in enumerate(
-        frames(
-            [
-                int(x * 30)
-                for x in [
-                    3,
-                    8,
-                    12,
-                    20,
-                    26,
-                    33,
-                    40,
-                    48,
-                    52,
-                    57,
-                    65,
-                    72,
-                    77,
-                    82,
-                    88,
-                    94,
-                    100,
-                    110,
-                    116,
-                    121,
-                    130,
-                    142,
-                    153,
-                    158,
-                    166,
-                    177,
-                    184,
-                    189,
-                ]
-            ]
-        )
-    ):
+    shots = json.loads(Path("ioes-edit.json").read_text())
+    indices = [round(30 * (a[1] * .25 + b[1] * .75)) for a, b in zip(shots, shots[1:])]
+    grid = np.full((((len(indices) + 3) // 4) * 190, 4 * 338, 3), 255, np.uint8)
+    for i, (n, img) in enumerate(frames(indices)):
         y, x = divmod(i, 4)
         grid[y * 190 : y * 190 + 189, x * 338 : x * 338 + 336] = cv2.resize(
             img, (336, 189), interpolation=cv2.INTER_AREA

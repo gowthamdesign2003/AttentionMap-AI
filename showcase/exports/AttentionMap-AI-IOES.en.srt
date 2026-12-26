@@ -1,187 +1,134 @@
 1
-00:00:00,300 --> 00:00:05,150
-Let's use AttentionMap AI to see how easily
-students can find a free consultation.
+00:00:00,250 --> 00:00:04,350
+Can students find a free consultation on this
+website?
 
 2
-00:00:05,500 --> 00:00:10,000
+00:00:04,700 --> 00:00:09,500
 I'll enter ioes.in and click Analyze Website.
 
 3
-00:00:10,400 --> 00:00:15,350
-The app captures the entire page. I've cut
-down the processing waits in this
-walkthrough.
+00:00:09,900 --> 00:00:13,650
+AttentionMap captures the full page. I've
+shortened the wait here.
 
 4
-00:00:15,750 --> 00:00:21,600
-Local natural language processing suggests a
-brief. The description picks up study abroad
+00:00:14,000 --> 00:00:17,950
+Language processing picks out study abroad
 counselling and visa support.
 
 5
-00:00:22,000 --> 00:00:27,500
-The audience needs work, so I'll specify
-students in India planning to study abroad.
+00:00:18,250 --> 00:00:22,600
+I'll narrow the audience to students in India
+planning to study abroad.
 
 6
-00:00:27,900 --> 00:00:33,500
-I can write a custom objective, or choose a
-real action from the site, like Free
-Consultation.
+00:00:23,000 --> 00:00:26,600
+Free Consultation gives us a clear goal to
+test.
 
 7
-00:00:34,000 --> 00:00:37,500
-I'll keep all three screen sizes and generate
-the report.
+00:00:27,000 --> 00:00:31,700
+I'll generate the report for all three screen
+sizes and review results as they arrive.
 
 8
-00:00:37,900 --> 00:00:42,650
-As each task finishes, we can start reviewing
-results while the remaining checks run.
+00:00:32,000 --> 00:00:36,900
+The homepage scores ninety-four out of a
+hundred on the SEO checklist.
 
 9
-00:00:44,190 --> 00:00:48,390
-That's an audit score. Search rankings need
-separate verification.
+00:00:37,200 --> 00:00:39,950
+Search ranking is still unverified.
 
 10
-00:00:48,740 --> 00:00:53,540
-Open the details to see which checks passed,
-and where the page lost points.
+00:00:40,250 --> 00:00:44,700
+One fix stands out. Use an H2 for the deposit
+refund article.
 
 11
-00:00:55,530 --> 00:00:59,130
-The SEO audit flags specific changes to test.
+00:00:45,100 --> 00:00:50,800
+Predicted Attention estimates what catches
+the eye. It's a model prediction, not eye
+tracking.
 
 12
-00:00:59,890 --> 00:01:05,990
-On the right, Predicted Attention uses a deep
-learning model to estimate which areas stand
-out.
+00:00:51,200 --> 00:00:56,650
+First Impression isolates the opening screen.
+Full Page lets us explore each section.
 
 13
-00:01:06,390 --> 00:01:09,690
-These are predictions, not recorded eye
-movements.
+00:00:57,000 --> 00:01:01,100
+Desired Attention shows what matters most for
+our consultation goal.
 
 14
-00:01:09,990 --> 00:01:14,090
-First impression isolates the opening screen.
-Switch back to Full Page
+00:01:01,500 --> 00:01:05,950
+The gap suggests students might overlook the
+consultation link.
 
 15
-00:01:14,240 --> 00:01:17,890
-and pick a section to explore what's further
-down.
+00:01:06,200 --> 00:01:10,800
+I'll fade the overlay and zoom in to see what
+competes with it.
 
 16
-00:01:18,390 --> 00:01:23,790
-Desired Attention uses the meaning of the
-text to prioritize content related to our
-goal.
+00:01:11,200 --> 00:01:16,000
+Visual Hierarchy uses computer vision to
+check contrast, spacing and clutter.
 
 17
-00:01:24,190 --> 00:01:29,390
-Attention Gap highlights areas where that
-priority exceeds the model's prediction.
+00:01:16,400 --> 00:01:21,600
+Clicking a recommendation takes me straight
+to the LinkedIn link and its contrast issue.
 
 18
-00:01:31,590 --> 00:01:35,240
-That's a reason to test a more visible
-position.
+00:01:22,000 --> 00:01:25,500
+Red outlines flag the most urgent changes.
 
 19
-00:01:35,970 --> 00:01:40,270
-Lower the overlay and zoom in to check the
-original layout.
+00:01:25,900 --> 00:01:30,200
+I'll open Our Services to analyze it
+alongside the homepage.
 
 20
-00:01:41,250 --> 00:01:45,400
-Open Visual Hierarchy. Computer vision checks
-for clutter around each element.
+00:01:30,600 --> 00:01:36,000
+The homepage leads on SEO. Both pages draw
+similar attention to their goals.
 
 21
-00:01:45,700 --> 00:01:50,650
-The score combines layout and contrast with
-predicted attention and relevance to our
-goal.
+00:01:36,400 --> 00:01:41,900
+Switching to tablet and mobile reveals how
+each layout changes what stands out.
 
 22
-00:01:51,100 --> 00:01:54,800
-Select a priority change to find the exact
-element on the page.
+00:01:42,300 --> 00:01:46,600
+AttentionMap finds similar businesses and
+checks their sites against the same criteria.
 
 23
-00:01:55,000 --> 00:01:57,700
-Hover over the outline to see the evidence.
+00:01:47,000 --> 00:01:52,100
+Glion Overseas scores lower overall, but its
+headings follow a clearer order.
 
 24
-00:01:58,000 --> 00:02:02,400
-Green means the checks passed. Amber suggests
-improvements. Red flags critical issues.
+00:01:52,500 --> 00:01:53,850
+I can share the report
 
 25
-00:02:02,800 --> 00:02:07,900
-Under Website Page, choose Our Services. The
-app analyzes this page on demand.
+00:01:55,700 --> 00:01:58,250
+or compare two designs side by side
 
 26
-00:02:08,300 --> 00:02:13,250
-Compare the two pages. The homepage leads on
-search readiness, but desktop alignment is
-almost identical.
+00:02:00,200 --> 00:02:01,600
+using the same goal.
 
 27
-00:02:13,600 --> 00:02:18,650
-Alignment measures the overlap between
-predicted attention and the priorities for
-each page.
+00:02:05,000 --> 00:02:09,300
+History keeps both reports handy for the next
+design review.
 
 28
-00:02:19,000 --> 00:02:24,550
-Switch from desktop to tablet, then mobile.
-Each screen size has its own capture and
-analysis.
-
-29
-00:02:25,000 --> 00:02:29,000
-Return to the homepage to reopen the saved
-results without another scan.
-
-30
-00:02:29,380 --> 00:02:33,880
-Automatic search finds potential competitors
-and compares their pages
-
-31
-00:02:33,980 --> 00:02:36,080
-using the same checklist.
-
-32
-00:02:36,450 --> 00:02:39,950
-Machine learning helps match potential peers
-by the services they describe.
-
-33
-00:02:44,220 --> 00:02:45,320
-Enter the address.
-
-34
-00:02:48,580 --> 00:02:52,080
-You can edit either field, or write your own
-objective.
-
-35
-00:02:52,540 --> 00:02:54,640
-Generate Report starts the analysis.
-
-36
-00:02:55,340 --> 00:03:00,140
-Now your team can decide what to change
-first, and what to test with users.
-
-37
-00:03:03,590 --> 00:03:07,890
-The machine learning runs locally, without
-external AI keys.
+00:02:09,700 --> 00:02:14,250
+All the machine learning runs locally on the
+server, without external AI keys.

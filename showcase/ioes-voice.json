@@ -1,16 +1,174 @@
 [
-[0,"ioes-sound/music-43s-*",0,43,[[0.3,5.15,"Let's use AttentionMap AI to see how easily students can find a free consultation."],[5.5,10,"I'll enter ioes.in and click Analyze Website."],[10.4,15.35,"The app captures the entire page. I've cut down the processing waits in this walkthrough."],[15.75,21.6,"Local natural language processing suggests a brief. The description picks up study abroad counselling and visa support."],[22,27.5,"The audience needs work, so I'll specify students in India planning to study abroad."],[27.9,33.5,"I can write a custom objective, or choose a real action from the site, like Free Consultation."],[34,37.5,"I'll keep all three screen sizes and generate the report."],[37.9,42.65,"As each task finishes, we can start reviewing results while the remaining checks run."]]],
-[44,"music-55s-*",44.91,54.86,[[45.1,49.3,"That's an audit score. Search rankings need separate verification."],[49.65,54.45,"Open the details to see which checks passed, and where the page lost points."]]],
-[55.25,"narration",58.82,62.88,[[59.1,62.7,"The SEO audit flags specific changes to test."]]],
-[59.65,"music-56s-*",5.76,35.72,[[6,12.1,"On the right, Predicted Attention uses a deep learning model to estimate which areas stand out."],[12.5,15.8,"These are predictions, not recorded eye movements."],[16.1,20.2,"First impression isolates the opening screen. Switch back to Full Page"],[20.35,24,"and pick a section to explore what's further down."],[24.5,29.9,"Desired Attention uses the meaning of the text to prioritize content related to our goal."],[30.3,35.5,"Attention Gap highlights areas where that priority exceeds the model's prediction."]]],
-[91.35,"music-56s-*",41.76,45.75,[[42,45.65,"That's a reason to test a more visible position."]]],
-[95.8,"music-56s-*",45.83,50.52,[[46,50.3,"Lower the overlay and zoom in to check the original layout."]]],
-[101,"ioes-sound/music-53s-*",0,48.18,[[0.25,4.4,"Open Visual Hierarchy. Computer vision checks for clutter around each element."],[4.7,9.65,"The score combines layout and contrast with predicted attention and relevance to our goal."],[10.1,13.8,"Select a priority change to find the exact element on the page."],[14,16.7,"Hover over the outline to see the evidence."],[17,21.4,"Green means the checks passed. Amber suggests improvements. Red flags critical issues."],[21.8,26.9,"Under Website Page, choose Our Services. The app analyzes this page on demand."],[27.3,32.25,"Compare the two pages. The homepage leads on search readiness, but desktop alignment is almost identical."],[32.6,37.65,"Alignment measures the overlap between predicted attention and the priorities for each page."],[38,43.55,"Switch from desktop to tablet, then mobile. Each screen size has its own capture and analysis."],[44,48,"Return to the homepage to reopen the saved results without another scan."]]],
-[149.25,"narration",62.87,69.86,[[63,67.5,"Automatic search finds potential competitors and compares their pages"],[67.6,69.7,"using the same checklist."]]],
-[156.35,"music-54s-*",49.9,53.8,[[50,53.5,"Machine learning helps match potential peers by the services they describe."]]],
-[164,"narration",13.78,15.34,[[14,15.1,"Enter the address."]]],
-[168.33,"music-55s-*",20.25,24.11,[[20.5,24,"You can edit either field, or write your own objective."]]],
-[172.24,"music-55s-*",29.5,32.04,[[29.8,31.9,"Generate Report starts the analysis."]]],
-[175.1,"narration",74.76,80.21,[[75,79.8,"Now your team can decide what to change first, and what to test with users."]]],
-[183.36,"narration",69.87,74.7,[[70.1,74.4,"The machine learning runs locally, without external AI keys."]]]
+ [
+  0,
+  "crisp/music-129s-*",
+  0,
+  114,
+  [
+   [
+    0.25,
+    4.35,
+    "Can students find a free consultation on this website?"
+   ],
+   [
+    4.7,
+    9.5,
+    "I'll enter ioes.in and click Analyze Website."
+   ],
+   [
+    9.9,
+    13.65,
+    "AttentionMap captures the full page. I've shortened the wait here."
+   ],
+   [
+    14,
+    17.95,
+    "Language processing picks out study abroad counselling and visa support."
+   ],
+   [
+    18.25,
+    22.6,
+    "I'll narrow the audience to students in India planning to study abroad."
+   ],
+   [
+    23,
+    26.6,
+    "Free Consultation gives us a clear goal to test."
+   ],
+   [
+    27,
+    31.7,
+    "I'll generate the report for all three screen sizes and review results as they arrive."
+   ],
+   [
+    32,
+    36.9,
+    "The homepage scores ninety-four out of a hundred on the SEO checklist."
+   ],
+   [
+    37.2,
+    39.95,
+    "Search ranking is still unverified."
+   ],
+   [
+    40.25,
+    44.7,
+    "One fix stands out. Use an H2 for the deposit refund article."
+   ],
+   [
+    45.1,
+    50.8,
+    "Predicted Attention estimates what catches the eye. It's a model prediction, not eye tracking."
+   ],
+   [
+    51.2,
+    56.65,
+    "First Impression isolates the opening screen. Full Page lets us explore each section."
+   ],
+   [
+    57,
+    61.1,
+    "Desired Attention shows what matters most for our consultation goal."
+   ],
+   [
+    61.5,
+    65.95,
+    "The gap suggests students might overlook the consultation link."
+   ],
+   [
+    66.2,
+    70.8,
+    "I'll fade the overlay and zoom in to see what competes with it."
+   ],
+   [
+    71.2,
+    76,
+    "Visual Hierarchy uses computer vision to check contrast, spacing and clutter."
+   ],
+   [
+    76.4,
+    81.6,
+    "Clicking a recommendation takes me straight to the LinkedIn link and its contrast issue."
+   ],
+   [
+    82,
+    85.5,
+    "Red outlines flag the most urgent changes."
+   ],
+   [
+    85.9,
+    90.2,
+    "I'll open Our Services to analyze it alongside the homepage."
+   ],
+   [
+    90.6,
+    96,
+    "The homepage leads on SEO. Both pages draw similar attention to their goals."
+   ],
+   [
+    96.4,
+    101.9,
+    "Switching to tablet and mobile reveals how each layout changes what stands out."
+   ],
+   [
+    102.3,
+    106.6,
+    "AttentionMap finds similar businesses and checks their sites against the same criteria."
+   ],
+   [
+    107,
+    112.1,
+    "Glion Overseas scores lower overall, but its headings follow a clearer order."
+   ],
+   [
+    112.5,
+    113.85,
+    "I can share the report"
+   ]
+  ]
+ ],
+ [
+  115.5,
+  "crisp/music-129s-*",
+  114,
+  116.9,
+  [
+   [
+    114.2,
+    116.75,
+    "or compare two designs side by side"
+   ]
+  ]
+ ],
+ [
+  120,
+  "crisp/music-129s-*",
+  116.9,
+  118.7,
+  [
+   [
+    117.1,
+    118.5,
+    "using the same goal."
+   ]
+  ]
+ ],
+ [
+  124.7,
+  "crisp/music-129s-*",
+  118.7,
+  129,
+  [
+   [
+    119,
+    123.3,
+    "History keeps both reports handy for the next design review."
+   ],
+   [
+    123.7,
+    128.25,
+    "All the machine learning runs locally on the server, without external AI keys."
+   ]
+  ]
+ ]
 ]

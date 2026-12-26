@@ -21,32 +21,22 @@ def stamp(t):
     return f"00:{m:02}:{ms // 1000:02},{ms % 1000:03}"
 
 
+# Normalize the whole performance once so short phrases retain their dynamics.
+tracks = json.loads(Path("ioes-voice.json").read_text())
+names = {row[1] for row in tracks}
+assert len(names) == 1
+(path,) = work.glob(names.pop() + ".wav")
+data = subprocess.check_output(
+    [
+        ff, "-v", "error", "-i", str(path),
+        "-af", "highpass=f=65,loudnorm=I=-16:TP=-2:LRA=7",
+        "-ar", str(rate), "-ac", "2", "-f", "s16le", "-",
+    ]
+)
+take = np.frombuffer(data, dtype="<i2").reshape(-1, 2)
 previous = 0
-for at, name, start, stop, lines in json.loads(Path("ioes-voice.json").read_text()):
-    (path,) = work.glob(name + ".wav")
-    data = subprocess.check_output(
-        [
-            ff,
-            "-v",
-            "error",
-            "-ss",
-            str(start),
-            "-t",
-            str(stop - start),
-            "-i",
-            str(path),
-            "-af",
-            "highpass=f=65,loudnorm=I=-16:TP=-2:LRA=7",
-            "-ar",
-            str(rate),
-            "-ac",
-            "2",
-            "-f",
-            "s16le",
-            "-",
-        ]
-    )
-    samples = np.frombuffer(data, dtype="<i2").reshape(-1, 2).copy()
+for at, name, start, stop, lines in tracks:
+    samples = take[round(start * rate) : round(stop * rate)].copy()
     assert abs(len(samples) / rate - (stop - start)) < 0.04
     fade = np.linspace(0, 1, 720)[:, None]
     samples[:720] = samples[:720] * fade
