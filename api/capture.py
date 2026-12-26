@@ -1,5 +1,6 @@
 import asyncio
 import ipaddress
+import os
 import socket
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -219,7 +220,7 @@ async def capture(url, devices, evidence=None, *, evidence_only=False, policy=No
                 await page.context.route("**/*", route)
                 await page.context.route_web_socket("**/*", lambda ws: ws.close())
                 response = await page.goto(
-                    url, wait_until="domcontentloaded", timeout=20000
+                    url, wait_until="domcontentloaded", timeout=55000 if os.getenv("ATTENTIONMAP_COMPACT") == "1" else 20000
                 )
                 if not response or not response.ok:
                     raise ValueError("The site declined capture.")

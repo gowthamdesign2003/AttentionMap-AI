@@ -15,7 +15,9 @@ async def check():
     try:
         result["stage"] = "chromium"
         async with browser_lifespan():
-            result["stage"] = "desktop"
+            result["stage"] = "baseline"
+            baseline = await asyncio.wait_for(capture("https://example.com/", ["Desktop"]), 80)
+            result.update(stage="desktop", baseline_bytes=len(baseline[0][1]))
             shots = await asyncio.wait_for(capture("https://ioes.in/", ["Desktop"]), 100)
             result.update(stage="captured", image_bytes=len(shots[0][1]))
     except Exception as exc:
