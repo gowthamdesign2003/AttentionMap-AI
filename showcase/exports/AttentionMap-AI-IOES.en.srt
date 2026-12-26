@@ -1,0 +1,187 @@
+1
+00:00:00,300 --> 00:00:05,150
+Let's use AttentionMap AI to see how easily
+students can find a free consultation.
+
+2
+00:00:05,500 --> 00:00:10,000
+I'll enter ioes.in and click Analyze Website.
+
+3
+00:00:10,400 --> 00:00:15,350
+The app captures the entire page. I've cut
+down the processing waits in this
+walkthrough.
+
+4
+00:00:15,750 --> 00:00:21,600
+Local natural language processing suggests a
+brief. The description picks up study abroad
+counselling and visa support.
+
+5
+00:00:22,000 --> 00:00:27,500
+The audience needs work, so I'll specify
+students in India planning to study abroad.
+
+6
+00:00:27,900 --> 00:00:33,500
+I can write a custom objective, or choose a
+real action from the site, like Free
+Consultation.
+
+7
+00:00:34,000 --> 00:00:37,500
+I'll keep all three screen sizes and generate
+the report.
+
+8
+00:00:37,900 --> 00:00:42,650
+As each task finishes, we can start reviewing
+results while the remaining checks run.
+
+9
+00:00:44,190 --> 00:00:48,390
+That's an audit score. Search rankings need
+separate verification.
+
+10
+00:00:48,740 --> 00:00:53,540
+Open the details to see which checks passed,
+and where the page lost points.
+
+11
+00:00:55,530 --> 00:00:59,130
+The SEO audit flags specific changes to test.
+
+12
+00:00:59,890 --> 00:01:05,990
+On the right, Predicted Attention uses a deep
+learning model to estimate which areas stand
+out.
+
+13
+00:01:06,390 --> 00:01:09,690
+These are predictions, not recorded eye
+movements.
+
+14
+00:01:09,990 --> 00:01:14,090
+First impression isolates the opening screen.
+Switch back to Full Page
+
+15
+00:01:14,240 --> 00:01:17,890
+and pick a section to explore what's further
+down.
+
+16
+00:01:18,390 --> 00:01:23,790
+Desired Attention uses the meaning of the
+text to prioritize content related to our
+goal.
+
+17
+00:01:24,190 --> 00:01:29,390
+Attention Gap highlights areas where that
+priority exceeds the model's prediction.
+
+18
+00:01:31,590 --> 00:01:35,240
+That's a reason to test a more visible
+position.
+
+19
+00:01:35,970 --> 00:01:40,270
+Lower the overlay and zoom in to check the
+original layout.
+
+20
+00:01:41,250 --> 00:01:45,400
+Open Visual Hierarchy. Computer vision checks
+for clutter around each element.
+
+21
+00:01:45,700 --> 00:01:50,650
+The score combines layout and contrast with
+predicted attention and relevance to our
+goal.
+
+22
+00:01:51,100 --> 00:01:54,800
+Select a priority change to find the exact
+element on the page.
+
+23
+00:01:55,000 --> 00:01:57,700
+Hover over the outline to see the evidence.
+
+24
+00:01:58,000 --> 00:02:02,400
+Green means the checks passed. Amber suggests
+improvements. Red flags critical issues.
+
+25
+00:02:02,800 --> 00:02:07,900
+Under Website Page, choose Our Services. The
+app analyzes this page on demand.
+
+26
+00:02:08,300 --> 00:02:13,250
+Compare the two pages. The homepage leads on
+search readiness, but desktop alignment is
+almost identical.
+
+27
+00:02:13,600 --> 00:02:18,650
+Alignment measures the overlap between
+predicted attention and the priorities for
+each page.
+
+28
+00:02:19,000 --> 00:02:24,550
+Switch from desktop to tablet, then mobile.
+Each screen size has its own capture and
+analysis.
+
+29
+00:02:25,000 --> 00:02:29,000
+Return to the homepage to reopen the saved
+results without another scan.
+
+30
+00:02:29,380 --> 00:02:33,880
+Automatic search finds potential competitors
+and compares their pages
+
+31
+00:02:33,980 --> 00:02:36,080
+using the same checklist.
+
+32
+00:02:36,450 --> 00:02:39,950
+Machine learning helps match potential peers
+by the services they describe.
+
+33
+00:02:44,220 --> 00:02:45,320
+Enter the address.
+
+34
+00:02:48,580 --> 00:02:52,080
+You can edit either field, or write your own
+objective.
+
+35
+00:02:52,540 --> 00:02:54,640
+Generate Report starts the analysis.
+
+36
+00:02:55,340 --> 00:03:00,140
+Now your team can decide what to change
+first, and what to test with users.
+
+37
+00:03:03,590 --> 00:03:07,890
+The machine learning runs locally, without
+external AI keys.

@@ -1,3 +1,32 @@
+# AttentionMap AI · IOES walkthrough
+
+[Download the 1080p MP4](https://github.com/gowthamdesign2003/AttentionMap-AI/raw/refs/heads/main/showcase/exports/AttentionMap-AI-IOES.mp4) · [English subtitles](exports/AttentionMap-AI-IOES.en.srt)
+
+This 3-minute, 10-second edit starts inside AttentionMap AI and follows a real analysis of [IOES](https://ioes.in/). The English voice track combines new and previously recorded synthetic narration. Some controls, including sharing and history, are shown without a spoken description. Processing waits are shortened. There are no title cards, music or burned-in captions.
+
+| Time | What to look for |
+| --- | --- |
+| 0:00 | Enter the URL and follow capture progress. |
+| 0:15 | Review the suggested brief. The original audience missed the site's purpose, so the operator specifies students in India planning to study abroad and selects Free Consultation. |
+| 0:34 | Generate the report for three screen sizes. The first preview arrives while other checks continue. |
+| 0:43 | Inspect the homepage SEO checklist (94/100) and the recommendation to use an H2 for the university deposit refund article. No search position was verified. |
+| 1:00 | Compare predicted attention with the goal, inspect the first screen and other sections, then check the gap at the consultation link. The model estimates attention. It does not record eye movements or conversions. |
+| 1:35 | Reduce overlay opacity and zoom in. Follow the hierarchy recommendation to inspect contrast on the LinkedIn link. |
+| 2:03 | Analyze Our Services on demand, compare page scores, switch devices and reopen the saved homepage. |
+| 2:29 | Inspect candidate sites returned by automatic discovery. Glion Overseas scored 69/100 on the same checklist yet did better on heading order. Relevance measures the match to the business, independently of SEO. |
+| 2:40 | Copy the share link, then compare the homepage and Services side by side. Both now use the same consultation goal, so the Services alignment can differ from its standalone report. |
+| 2:59 | Revisit the brief, reopen the comparison from history and check How it works. |
+
+### Production notes
+
+The export uses H.264 and AAC at 1920 × 1080 and 30 fps. The camera moves and cursor follow recorded Chromium frames and browser pointer targets. No application code or analysis responses were changed.
+
+From `showcase/`, use Node 24, the locked npm dependencies and the project's Python environment on Apple Silicon. With the original local takes in `work/final/` and WAV files listed in `ioes-voice.json` under `work/`, run `bash ioes.sh --preview` to inspect `work/ioes-proof.jpg`, then `bash ioes.sh` for the full render and decode check. The optional SRT is generated alongside the MP4. Raw takes and voice assets stay local.
+
+To capture a new session, run the complete application on port 3100 and use `TAKE=new-session ../.venv/bin/python walk.py`. Review the new recording before substituting it for `work/final/`. Page content, suggested objectives, timings and search results may change. Check selectors, edit points and voice cues against the new evidence.
+
+---
+
 # AttentionMap AI · Design with intelligence
 
 An 86-second, 30 fps product film by Gowtham L. Both edits use the same English narration, timed text and original ambient score. The wide master is 1920 × 1080 and the social master is 1080 × 1350. Both use H.264 and stereo AAC with the MP4 index at the beginning.

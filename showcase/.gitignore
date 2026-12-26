@@ -6,3 +6,6 @@ exports/*
 !exports/AttentionMap-AI-Social.mp4
 !exports/AttentionMap-AI.en.srt
 film.tsx
+
+!exports/AttentionMap-AI-IOES.mp4
+!exports/AttentionMap-AI-IOES.en.srt
