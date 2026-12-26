@@ -1,0 +1,64 @@
+1
+00:00:00,100 --> 00:00:02,650
+Would you notice the consultation button?
+
+2
+00:00:02,980 --> 00:00:06,050
+Paste the link into AttentionMap AI.
+
+3
+00:00:06,350 --> 00:00:10,650
+Check the audience. Pick the action that
+matters. Generate the report.
+
+4
+00:00:11,050 --> 00:00:14,600
+Here’s where attention is predicted to land.
+No eye tracking.
+
+5
+00:00:14,900 --> 00:00:18,150
+Here’s where we want it. See the gap?
+
+6
+00:00:18,500 --> 00:00:21,800
+Try making the consultation button easier to
+spot.
+
+7
+00:00:22,150 --> 00:00:25,950
+Visual Hierarchy takes you straight to the
+elements worth fixing.
+
+8
+00:00:26,350 --> 00:00:29,950
+The homepage scores ninety-four on SEO. One
+fix?
+
+9
+00:00:30,150 --> 00:00:32,950
+Give the refund article a proper subheading.
+
+10
+00:00:33,300 --> 00:00:36,450
+Compare pages. Switch from desktop to mobile.
+
+11
+00:00:36,850 --> 00:00:40,400
+See what changes when the screen gets
+smaller.
+
+12
+00:00:40,800 --> 00:00:45,700
+AttentionMap finds competitors, too. This one
+uses a clearer heading structure.
+
+13
+00:00:46,000 --> 00:00:49,350
+Share the report. Compare two designs against
+one goal.
+
+14
+00:00:49,700 --> 00:00:54,300
+Now your team knows what to test first. Can
+visitors find that button?

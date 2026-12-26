@@ -1,0 +1,34 @@
+import {Easing, interpolate} from 'remotion';
+import {readFileSync, writeFileSync} from 'node:fs';
+const read=(file:string)=>readFileSync(file,'utf8').trim();
+const rows=read('work/final/take.jsonl').split('\n').map(x=>JSON.parse(x));
+const marks=Object.fromEntries(rows.filter(r=>r[0]==='mark').map(r=>[r[1],r[2]]));
+const frames=rows.filter(r=>r[0]==='frame').sort((a,b)=>a[2]-b[2]);
+const moves=rows.filter(r=>r[0]==='move');
+const intro=JSON.parse(read('work/intro/cursor.json'));
+const cuts=JSON.parse(read('launch-edit.json'));
+const out=[];
+const ease=(x:number)=>interpolate(x,[0,1],[0,1],{easing:Easing.inOut(Easing.cubic),extrapolateLeft:'clamp',extrapolateRight:'clamp'});
+for(let i=0;i<cuts.length-1;i++){
+ const [key,start,a,b,zoom,cx,cy]=cuts[i];
+ const from=Math.round(start*30),to=Math.round(cuts[i+1][1]*30);
+ for(let n=from;n<to;n++){
+   const u=(n-from)/(to-from);
+   if(key==='intro'){
+     const j=n<90?n:Math.floor(90+(n-90)*(intro.length-90)/(to-90));
+     const focus=ease((n-77)/18), tab=ease((n-112)/16);
+     out.push(['../intro/'+j+'.jpg',1+focus*.89-tab*.35,90*focus+430*tab,300*tab,...intro[j]]);
+     continue;
+   }
+   const t=marks[key]+a+(b-a)*u;
+   const frame=frames.findLast(r=>r[2]<=t);
+   const m=moves.findLastIndex(r=>r[3]<=t);
+   const [_,x,y,time]=moves[m],prev=moves[m-1]||moves[m];
+   const k=ease((t-time)/.53);
+   // Cut on actions, then settle with a short push. Match heatmap positions.
+   const lock=['target','gap'].includes(key)&&start<18;
+   const z=zoom+(lock?0:.055*ease(u)+.035*ease((n-from)/9));
+   out.push([frame[1],z,cx*(z-1),cy*(z-1),prev[1]+(x-prev[1])*k,prev[2]+(y-prev[2])*k]);
+ }
+}
+writeFileSync('work/launch-plan.json',JSON.stringify(out));

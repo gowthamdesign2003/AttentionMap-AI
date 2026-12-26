@@ -11,8 +11,10 @@ import numpy as np
 
 ff = "node_modules/@ffmpeg-installer/darwin-arm64/ffmpeg"
 work = Path("work")
+cut = "launch" if "--launch" in sys.argv else "ioes"
+export = "AttentionMap-AI-Launch" if cut == "launch" else "AttentionMap-AI-IOES"
 rate = 48000
-duration = json.loads(Path("ioes-edit.json").read_text())[-1][1]
+duration = json.loads(Path(f"{cut}-edit.json").read_text())[-1][1]
 mix = np.zeros((duration * rate, 2), dtype="<i2")
 captions = []
 
@@ -23,7 +25,7 @@ def stamp(t):
 
 
 # Normalize the whole performance once so short phrases retain their dynamics.
-tracks = json.loads(Path("ioes-voice.json").read_text())
+tracks = json.loads(Path(f"{cut}-voice.json").read_text())
 (path,) = work.glob(tracks["file"] + ".wav")
 data = subprocess.check_output(
     [
@@ -50,10 +52,10 @@ for a, b, text in tracks["captions"]:
     previous = b
     timing = f"{stamp(a)} --> {stamp(b)}"
     captions.append(f"{len(captions) + 1}\n{timing}\n{textwrap.fill(text, 45)}\n")
-with wave.open("work/ioes-mix.wav", "wb") as wav:
+with wave.open(f"work/{cut}-mix.wav", "wb") as wav:
     wav.setparams((2, 2, rate, len(mix), "NONE", ""))
     wav.writeframes(mix.tobytes())
-Path("exports/AttentionMap-AI-IOES.en.srt").write_text("\n".join(captions))
+Path(f"exports/{export}.en.srt").write_text("\n".join(captions))
 if "--listen" in sys.argv:
     sys.exit(0)
 subprocess.run(
@@ -63,9 +65,9 @@ subprocess.run(
         "-v",
         "error",
         "-i",
-        "work/ioes-silent.mp4",
+        f"work/{cut}-silent.mp4",
         "-i",
-        "work/ioes-mix.wav",
+        f"work/{cut}-mix.wav",
         "-map",
         "0:v",
         "-map",
@@ -82,7 +84,7 @@ subprocess.run(
         "title=AttentionMap AI | IOES walkthrough",
         "-metadata",
         "artist=Gowtham L.",
-        "exports/AttentionMap-AI-IOES.mp4",
+        f"exports/{export}.mp4",
     ],
     check=True,
 )

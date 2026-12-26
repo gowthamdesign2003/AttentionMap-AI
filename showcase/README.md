@@ -1,3 +1,11 @@
+# AttentionMap AI · 55-second launch cut
+
+[Download the launch video](https://raw.githubusercontent.com/gowthamdesign2003/AttentionMap-AI/main/showcase/exports/AttentionMap-AI-Launch.mp4) · [English captions](exports/AttentionMap-AI-Launch.en.srt)
+
+Would visitors notice the consultation button? This edit follows that question through the recorded IOES session. The heatmap appears at 0:11, followed by visual hierarchy, the SEO audit, device previews and competitor comparisons. Processing waits are compressed. The results are model estimates from the original walkthrough.
+
+Run `bash launch.sh --preview` inside `showcase/` with the local recording kit, then `bash launch.sh` for the export and decode check. The launch edit uses its own timeline, English synthetic narration and output files. Each row in `launch-edit.json` specifies the source marker, timeline start, source in and out, zoom and crop anchor. Intro positions are in frames, all other positions are in seconds.
+
 # AttentionMap AI · IOES walkthrough
 
 [Download the 1080p MP4](https://github.com/gowthamdesign2003/AttentionMap-AI/raw/refs/heads/main/showcase/exports/AttentionMap-AI-IOES.mp4) · [English subtitles](exports/AttentionMap-AI-IOES.en.srt)

@@ -10,7 +10,8 @@ import numpy as np
 
 cv2.setNumThreads(2)
 work = Path("work")
-plan = json.loads((work / "ioes-plan.json").read_text())
+cut = "launch" if "--launch" in sys.argv else "ioes"
+plan = json.loads((work / f"{cut}-plan.json").read_text())
 ff = "node_modules/@ffmpeg-installer/darwin-arm64/ffmpeg"
 pointer = np.array(
     [[0, 0], [2, 29], [10, 22], [16, 34], [21, 31], [15, 20], [25, 20]], np.int32
@@ -43,7 +44,7 @@ def frames(indices):
             cv2.polylines(rendered, [points], True, (255, 255, 255), 4, cv2.LINE_AA)
             cv2.fillPoly(rendered, [points], (31, 23, 22), cv2.LINE_AA)
             last = state
-        if n == 242:
+        if cut == "ioes" and n == 242:
             last_intro = rendered
         if 243 <= n < 249 and last_intro is not None:
             yield n, cv2.addWeighted(last_intro, (249-n)/7, rendered, (n-242)/7, 0)
@@ -52,7 +53,7 @@ def frames(indices):
 
 
 if "--check" in sys.argv:
-    shots = json.loads(Path("ioes-edit.json").read_text())
+    shots = json.loads(Path(f"{cut}-edit.json").read_text())
     indices = [round(30 * (a[1] * .25 + b[1] * .75)) for a, b in zip(shots, shots[1:])]
     grid = np.full((((len(indices) + 3) // 4) * 190, 4 * 338, 3), 255, np.uint8)
     for i, (n, img) in enumerate(frames(indices)):
@@ -60,7 +61,7 @@ if "--check" in sys.argv:
         grid[y * 190 : y * 190 + 189, x * 338 : x * 338 + 336] = cv2.resize(
             img, (336, 189), interpolation=cv2.INTER_AREA
         )
-    cv2.imwrite("work/ioes-proof.jpg", grid)
+    cv2.imwrite(f"work/{cut}-proof.jpg", grid)
 else:
     command = [
         ff,
@@ -95,7 +96,7 @@ else:
         "veryfast",
         "-threads",
         "4",
-        "work/ioes-silent.mp4",
+        f"work/{cut}-silent.mp4",
     ]
     with subprocess.Popen(command, stdin=subprocess.PIPE) as proc:
         for n, image in frames(range(len(plan))):

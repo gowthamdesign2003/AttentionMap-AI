@@ -1,0 +1,82 @@
+{
+  "file": "launch/music-55s-*",
+  "edits": [
+    [
+      0,
+      0,
+      55
+    ]
+  ],
+  "captions": [
+    [
+      0.1,
+      2.65,
+      "Would you notice the consultation button?"
+    ],
+    [
+      2.98,
+      6.05,
+      "Paste the link into AttentionMap AI."
+    ],
+    [
+      6.35,
+      10.65,
+      "Check the audience. Pick the action that matters. Generate the report."
+    ],
+    [
+      11.05,
+      14.6,
+      "Here’s where attention is predicted to land. No eye tracking."
+    ],
+    [
+      14.9,
+      18.15,
+      "Here’s where we want it. See the gap?"
+    ],
+    [
+      18.5,
+      21.8,
+      "Try making the consultation button easier to spot."
+    ],
+    [
+      22.15,
+      25.95,
+      "Visual Hierarchy takes you straight to the elements worth fixing."
+    ],
+    [
+      26.35,
+      29.95,
+      "The homepage scores ninety-four on SEO. One fix?"
+    ],
+    [
+      30.15,
+      32.95,
+      "Give the refund article a proper subheading."
+    ],
+    [
+      33.3,
+      36.45,
+      "Compare pages. Switch from desktop to mobile."
+    ],
+    [
+      36.85,
+      40.4,
+      "See what changes when the screen gets smaller."
+    ],
+    [
+      40.8,
+      45.7,
+      "AttentionMap finds competitors, too. This one uses a clearer heading structure."
+    ],
+    [
+      46,
+      49.35,
+      "Share the report. Compare two designs against one goal."
+    ],
+    [
+      49.7,
+      54.3,
+      "Now your team knows what to test first. Can visitors find that button?"
+    ]
+  ]
+}
