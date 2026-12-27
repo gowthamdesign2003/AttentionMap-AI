@@ -370,6 +370,7 @@ strong {
 }
 .mast,
 .mast button,
+.mast .user-info,
 .searchbox,
 .back,
 .compare,
@@ -395,12 +396,14 @@ strong {
   border: 0;
   background: transparent;
 }
-.mast button:not(.brand) {
+.mast button:not(.brand),
+.mast .user-info {
   font-size: 13px;
   color: #4d4865;
   padding: 9px;
   border-radius: 10px;
 }
+.mast .user-info:hover,
 .mast button:hover,
 .compare:hover,
 .back:hover {
@@ -897,6 +900,8 @@ fieldset:disabled .primary {
     height: 65px;
   }
   .mast .brand {
+    width: 0;
+    overflow: hidden;
     font-size: 16px;
   }
   .logo {
@@ -906,7 +911,8 @@ fieldset:disabled .primary {
   .mast .flex {
     gap: 1px;
   }
-  .mast button:not(.brand) {
+  .mast button:not(.brand),
+  .mast .user-info {
     padding: 6px;
     font-size: 11px;
   }

@@ -1,0 +1,272 @@
+.page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 50% 21%, #e7ddff 0, transparent 52%),
+    var(--paper);
+  isolation: isolate;
+  overflow: clip;
+}
+.page nav {
+  display: flex;
+  padding: 18px 4vw;
+}
+.page nav a {
+  margin: 0;
+  min-height: 42px;
+}
+.wrap {
+  width: min(930px, 92%);
+  margin: clamp(6px, 4vh, 62px) auto 0;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+  text-align: center;
+}
+.wave {
+  position: absolute;
+  z-index: -1;
+  width: 100vw;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -104px;
+  height: 320px;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    90deg,
+    #000,
+    transparent 44%,
+    transparent 56%,
+    #000
+  );
+}
+.avatar {
+  width: 96px;
+  aspect-ratio: 1;
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  font:
+    italic 42px Georgia,
+    serif;
+  letter-spacing: -0.07em;
+  padding-right: 5px;
+  color: white;
+  background: linear-gradient(145deg, #9874f1, #5530b8 86%);
+  border: 4px solid #ffffffed;
+  border-radius: 50%;
+  box-shadow:
+    0 8px 30px #583aa32b,
+    0 0 0 7px #ffffff57;
+}
+.hero h1 {
+  font-size: clamp(49px, 6vw, 74px);
+}
+.title {
+  font-size: clamp(13px, 1.35vw, 16px);
+  font-weight: 650;
+  margin: 12px auto 0;
+  text-wrap: balance;
+}
+.title span {
+  color: var(--selected-line);
+  margin: 0 0.45em;
+}
+.bio {
+  color: var(--muted);
+  margin: 16px auto 0;
+  max-width: 510px;
+  line-height: 1.75;
+  font-size: 15px;
+  text-wrap: balance;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 24px 0 36px;
+}
+.actions a {
+  width: auto;
+  margin: 0;
+  padding: 14px 23px;
+  border-radius: 14px;
+  font-size: 14px;
+}
+.actions a:first-child:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px #6039c53d;
+}
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.cards section {
+  border-radius: 24px;
+  box-shadow: 0 12px 40px #4f347410;
+}
+.cards h2 {
+  font:
+    normal 29px/1.15 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin-bottom: 16px;
+}
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 63px;
+}
+.contact + .contact {
+  border-top: 1px solid var(--line);
+}
+.symbol,
+.contact button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--violet);
+  flex: none;
+}
+.symbol {
+  background: var(--lavender);
+}
+.contact small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.contact small span {
+  color: var(--violet);
+  margin-left: 4px;
+}
+.contact a {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.contact a:hover {
+  color: var(--violet);
+}
+.contact button {
+  margin-left: auto;
+  color: var(--muted);
+}
+.contact button:hover {
+  background: var(--lavender);
+  color: var(--violet-deep);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.grid a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  border-radius: 15px;
+  padding: 0 15px;
+  height: 57px;
+  border: 1px solid var(--line);
+}
+.grid a svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+  width: 16px;
+  height: 16px;
+}
+.grid a:hover,
+.actions a:last-child:hover {
+  transform: translateY(-2px);
+  color: var(--violet-deep);
+  background: #f8f5ff;
+  border-color: var(--selected-line);
+}
+.wrap footer {
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 30px 0;
+}
+.wrap footer strong {
+  font-size: inherit;
+  color: var(--violet);
+}
+@media (max-width: 880px) {
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .wrap {
+    max-width: 560px;
+  }
+  .page nav {
+    padding: 9px 4vw;
+  }
+  .wave {
+    top: -82px;
+    height: 270px;
+  }
+}
+@media (max-width: 520px) {
+  .cards section {
+    padding: 20px 16px;
+  }
+  .grid {
+    gap: 8px;
+  }
+  .grid a {
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .contact {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .symbol {
+    width: 32px;
+    height: 34px;
+  }
+  .actions {
+    gap: 8px;
+    margin: 20px 0 26px;
+  }
+  .actions a {
+    padding: 13px 15px;
+    font-size: 13px;
+  }
+  .title {
+    max-width: 280px;
+  }
+  .title span:last-child {
+    display: block;
+    height: 0;
+    overflow: hidden;
+  }
+  .bio {
+    font-size: 14px;
+  }
+  .avatar {
+    width: 80px;
+    font-size: 35px;
+  }
+}
+@media (max-width: 365px) {
+  .symbol,
+  .grid a svg:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page a:hover {
+    transform: none !important;
+  }
+}

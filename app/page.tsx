@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { apiFetch, connectDemo } from "./api";
 import { useEffect, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
@@ -11,6 +12,7 @@ import {
   Columns2,
   Focus,
   CircleHelp,
+  CircleUserRound,
   X,
   Plus,
   Check,
@@ -251,6 +253,19 @@ export default function Home() {
             >
               <CircleHelp />
             </button>
+            <Link
+              className="user-info"
+              href="/profile"
+              aria-label="User Info"
+              title="User Info"
+              target={
+                busy || brief || report || url || second ? "_blank" : undefined
+              }
+              rel="noopener"
+            >
+              <CircleUserRound aria-hidden="true" />
+              <span>User Info</span>
+            </Link>
           </div>
         </div>
         {dialog && (
